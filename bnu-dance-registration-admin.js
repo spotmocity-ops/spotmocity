@@ -2,10 +2,12 @@
     const list = document.getElementById('bnu-dance-registration-admin-list');
     const message = document.getElementById('bnu-dance-registration-admin-message');
     const refresh = document.getElementById('bnu-dance-registration-refresh');
+    const exportButton = document.getElementById('bnu-dance-registration-export');
     const total = document.getElementById('bnu-dance-count-all');
     const completed = document.getElementById('bnu-dance-count-completed');
+    const estimatedTotal = document.getElementById('bnu-dance-estimated-total');
     const courseStats = document.getElementById('bnu-dance-course-stats');
-    if (!list || !message || !refresh || !total || !completed || !courseStats) return;
+    if (!list || !message || !refresh || !exportButton || !total || !completed || !estimatedTotal || !courseStats) return;
 
     const common = window.registrationAdminCommon;
     const courseNames = {
@@ -15,9 +17,14 @@
         4: '課程四：中國舞五級',
         5: '課程五：中國舞六級復修班'
     };
+    const coursePrices = { 1: 4840, 2: 1840, 3: 5175, 4: 2710, 5: 2010 };
     const statusNames = { pending: '待處理', enrolled: '已完成報名', completed: '完成課程' };
     let registrations = [];
     let loadingSequence = 0;
+
+    function formatMop(amount) {
+        return `MOP ${Number(amount).toLocaleString('en-US')}`;
+    }
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -49,16 +56,24 @@
                 courseCount[status] += 1;
             });
         }
+        const estimatedAmount = Object.entries(counts).reduce((sum, [courseId, courseCount]) =>
+            sum + courseCount.total * coursePrices[courseId], 0);
+        estimatedTotal.textContent = loading ? '—' : formatMop(estimatedAmount);
 
         courseStats.innerHTML = Object.entries(courseNames).map(([courseId, courseName]) => {
             const courseCount = counts[courseId];
             const display = value => loading ? '—' : String(value);
+            const estimatedCourseAmount = courseCount.total * coursePrices[courseId];
             return `<article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div class="flex items-start justify-between gap-3">
                     <h3 class="text-sm font-bold leading-5 text-slate-800">${escapeHtml(courseName)}</h3>
                     <p class="shrink-0 text-right text-xl font-extrabold text-slate-900">${display(courseCount.total)}<span class="ml-1 text-xs font-semibold text-slate-500">筆</span></p>
                 </div>
                 <p class="mt-1 text-xs text-slate-500">報名總筆數</p>
+                <div class="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
+                    <p class="text-slate-600">課程費用：${formatMop(coursePrices[courseId])} / 人</p>
+                    <p class="mt-1 font-bold text-blue-800">預計收費：${loading ? '—' : formatMop(estimatedCourseAmount)}</p>
+                </div>
                 <div class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
                     <div><p class="text-[11px] text-slate-500">待處理</p><p class="mt-1 font-bold text-amber-700">${display(courseCount.pending)}</p></div>
                     <div><p class="text-[11px] text-slate-500">已完成報名</p><p class="mt-1 font-bold text-blue-700">${display(courseCount.enrolled)}</p></div>
@@ -66,6 +81,64 @@
                 </div>
             </article>`;
         }).join('');
+    }
+
+    function csvCell(value) {
+        const text = String(value ?? '');
+        const safeText = /^[\s]*[=+\-@]/.test(text) ? `'${text}` : text;
+        return `"${safeText.replace(/"/g, '""')}"`;
+    }
+
+    function exportRegistrations() {
+        if (exportButton.disabled || !confirm('此 CSV 包含身份證編號、出生日期及聯絡資料。請確認您是獲授權人員，並妥善保存及傳送檔案。確定匯出全部報名資料？')) return;
+        exportButton.disabled = true;
+        try {
+            const headers = [
+                '報名編號', '報名時間', '課程', '課程費用（MOP）', '報名狀態',
+                '中文姓名', '英文姓名', '國籍', '性別', '出生日期', '身份證編號',
+                '聯絡電話', 'WeChat ID', '所屬機構／學校', '緊急聯絡人姓名', '緊急聯絡人電話',
+                '報讀資格確認', '報名須知同意', '個資聲明同意', '證書編號', '完成課程日期'
+            ];
+            const rows = registrations.map(registration => {
+                const courseId = String(registration.course_id);
+                const submittedAt = registration.submitted_at || '';
+                return [
+                    registration.reference_number,
+                    submittedAt,
+                    courseNames[courseId] || '課程資料有誤',
+                    coursePrices[courseId] ?? '',
+                    statusNames[registration.registration_status] || statusNames.pending,
+                    registration.chinese_name,
+                    registration.english_name,
+                    registration.nationality,
+                    registration.gender,
+                    registration.birth_date,
+                    registration.identity_number,
+                    registration.phone,
+                    registration.wechat_id,
+                    registration.dance_school,
+                    registration.emergency_name,
+                    registration.emergency_phone,
+                    registration.eligibility_consent ? '是' : '否',
+                    registration.rules_consent ? '是' : '否',
+                    registration.privacy_consent ? '是' : '否',
+                    registration.certificate_number,
+                    registration.completed_at || ''
+                ];
+            });
+            const csv = `\uFEFF${[headers, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n')}`;
+            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `bnu-dance-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showMessage('報名資料 CSV 已匯出。檔案含個人資料，請按個人資料保護要求安全保存及傳送。', true);
+        } catch (error) {
+            showError(error, 'CSV 匯出失敗。');
+        } finally {
+            exportButton.disabled = false;
+        }
     }
 
     function registrationCard(registration) {
@@ -108,6 +181,8 @@
         message.classList.add('hidden');
         total.textContent = '—';
         completed.textContent = '—';
+        estimatedTotal.textContent = '—';
+        exportButton.disabled = true;
         renderCourseStats(true);
         list.innerHTML = '<p class="rounded-lg bg-white p-6 text-center text-sm text-slate-500">載入中…</p>';
         try {
@@ -118,6 +193,7 @@
             registrations = result.registrations;
             total.textContent = String(registrations.length);
             completed.textContent = String(registrations.filter(item => item.registration_status === 'completed').length);
+            exportButton.disabled = false;
             renderCourseStats();
             list.innerHTML = registrations.length
                 ? registrations.map(registrationCard).join('')
@@ -127,6 +203,8 @@
             registrations = [];
             total.textContent = '—';
             completed.textContent = '—';
+            estimatedTotal.textContent = '—';
+            exportButton.disabled = true;
             renderCourseStats(true);
             list.innerHTML = '';
             showError(error, '載入失敗。');
@@ -157,6 +235,7 @@
     }
 
     refresh.addEventListener('click', loadRegistrations);
+    exportButton.addEventListener('click', exportRegistrations);
     list.addEventListener('click', event => {
         const button = event.target.closest('[data-save-registration]');
         if (button) saveRegistration(button);

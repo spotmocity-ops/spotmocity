@@ -145,15 +145,18 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="bnu-dance-registration-refresh" type="button" class="rounded-lg border bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50">重新整理</button>
+                        <button id="bnu-dance-registration-export" type="button" disabled class="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">匯出全部報名資料（CSV）</button>
                     </div>
                 </div>
                 <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                     請只讓獲授權人員存取完整個資。完成課程後請更新狀態，系統會按核准聲明清除非核心聯絡資料；未完成課程者的報名資料將於課程結束後一個月刪除。
                 </div>
-                <section class="mb-4 grid grid-cols-2 gap-3" aria-label="舞蹈師資班報名總覽">
+                <section class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="舞蹈師資班報名總覽">
                     <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm text-slate-600">總報名筆數</p><p id="bnu-dance-count-all" class="mt-1 text-2xl font-bold text-slate-900">—</p></div>
                     <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm text-slate-600">完成課程</p><p id="bnu-dance-count-completed" class="mt-1 text-2xl font-bold text-green-700">—</p></div>
+                    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p class="text-sm text-slate-600">預計收費合計</p><p id="bnu-dance-estimated-total" class="mt-1 text-2xl font-bold text-blue-800">—</p></div>
                 </section>
+                <p class="mb-4 text-xs text-slate-500">按所有報名筆數 × 課程費用估算；不代表實際已收款，亦未扣除退款或欠款。</p>
                 <section id="bnu-dance-course-stats" class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5" aria-label="各課程報名統計" aria-live="polite"></section>
                 <div id="bnu-dance-registration-admin-message" class="mb-4 hidden rounded-lg p-3 text-sm" role="status" aria-live="polite"></div>
                 <div id="bnu-dance-registration-admin-list" class="space-y-4">
@@ -680,7 +683,7 @@
     <script src="registration-admin-common.js?v=20261124"></script>
     <script src="art-registration-admin.js?v=20261124-dashboard"></script>
     <script src="racm-registration-admin.js?v=20261124-shared"></script>
-    <script src="bnu-dance-registration-admin.js?v=20261130-course-stats"></script>
+    <script src="bnu-dance-registration-admin.js?v=20261130-course-fees-export"></script>
     <script src="wine-registration-admin.js"></script>
     <script src="site-backgrounds.js"></script>
 </body>
