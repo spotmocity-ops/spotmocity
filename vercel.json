@@ -21,5 +21,11 @@
       "destination": "/macaospotlightday",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/mda-exam2027",
+      "destination": "/dance-teacher-registration.html"
+    }
   ]
 }

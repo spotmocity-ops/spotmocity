@@ -278,6 +278,14 @@ async function getEncryptionKey(): Promise<CryptoKey> {
     return crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 }
 
+async function getBnuDanceEncryptionKey(): Promise<CryptoKey> {
+    const configuredKey = Deno.env.get('BNU_DANCE_REGISTRATION_ENCRYPTION_KEY');
+    if (!configuredKey) throw new Error('BNU_DANCE_REGISTRATION_ENCRYPTION_KEY is not configured.');
+    const rawKey = decodeBase64(configuredKey);
+    if (rawKey.length !== 32) throw new Error('BNU_DANCE_REGISTRATION_ENCRYPTION_KEY must contain 32 bytes.');
+    return crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
 async function encryptValue(value: string, key: CryptoKey, aad: string): Promise<{ ciphertext: string; iv: string }> {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ciphertext = await crypto.subtle.encrypt(
@@ -467,6 +475,22 @@ async function verifyAdmin(request: Request, supabaseUrl: string, apiKey: string
     if (roleError) throw new HttpError(500, 'Administrator permission check failed.');
     if (role !== 'full' && role !== 'registration') {
         throw new HttpError(403, 'Administrator permission is required.');
+    }
+}
+
+async function verifyBnuDanceAdmin(request: Request, supabaseUrl: string, apiKey: string): Promise<void> {
+    const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+    if (!token || token === apiKey) throw new HttpError(401, 'Administrator sign-in is required.');
+    const authClient = createClient(supabaseUrl, apiKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: `Bearer ${token}` } }
+    });
+    const { data: userData, error: userError } = await authClient.auth.getUser(token);
+    if (userError || !userData.user) throw new HttpError(401, 'Administrator sign-in is invalid or expired.');
+    const { data: role, error: roleError } = await authClient.rpc('get_admin_role');
+    if (roleError) throw new HttpError(500, 'Administrator permission check failed.');
+    if (role !== 'dance_registration' && role !== 'full') {
+        throw new HttpError(403, 'Dance registration or full administrator permission is required.');
     }
 }
 
@@ -1014,6 +1038,64 @@ async function purgeExpiredRegistrations(serviceClient: ReturnType<typeof create
     return jsonResponse({ purged: completed.length, incompletePurged: staleProcessing.length }, 200, {});
 }
 
+async function purgeBnuDanceRegistrations(serviceClient: ReturnType<typeof createClient>): Promise<Response> {
+    const now = new Date();
+    const courseEndDates: Record<number, string> = {
+        1: '2027-02-20',
+        2: '2027-02-20',
+        3: '2027-02-19',
+        4: '2027-02-19',
+        5: '2027-02-18'
+    };
+    let deleted = 0;
+    let contactsRedacted = 0;
+
+    for (const [courseIdText, endDate] of Object.entries(courseEndDates)) {
+        const courseId = Number(courseIdText);
+        const endOfCourse = new Date(`${endDate}T23:59:59+08:00`);
+        const deleteDue = new Date(endOfCourse);
+        deleteDue.setUTCMonth(deleteDue.getUTCMonth() + 1);
+        if (now >= deleteDue) {
+            const { data, error } = await serviceClient
+                .from('bnu_dance_registrations')
+                .delete()
+                .eq('course_id', courseId)
+                .neq('registration_status', 'completed')
+                .select('id');
+            if (error) {
+                console.error('BNU dance incomplete-registration cleanup failed:', error.code || 'unknown');
+                throw new HttpError(500, 'Could not delete incomplete dance registrations.');
+            }
+            deleted += data?.length || 0;
+        }
+
+        const redactDue = new Date(endOfCourse);
+        redactDue.setUTCFullYear(redactDue.getUTCFullYear() + 1);
+        if (now >= redactDue) {
+            const { data, error } = await serviceClient
+                .from('bnu_dance_registrations')
+                .update({
+                    phone: null,
+                    wechat_id: null,
+                    dance_school: null,
+                    emergency_name: null,
+                    emergency_phone: null
+                })
+                .eq('course_id', courseId)
+                .eq('registration_status', 'completed')
+                .or('phone.not.is.null,wechat_id.not.is.null,dance_school.not.is.null,emergency_name.not.is.null,emergency_phone.not.is.null')
+                .select('id');
+            if (error) {
+                console.error('BNU dance contact-data cleanup failed:', error.code || 'unknown');
+                throw new HttpError(500, 'Could not delete expired dance registration contact data.');
+            }
+            contactsRedacted += data?.length || 0;
+        }
+    }
+
+    return jsonResponse({ deleted, contactsRedacted }, 200, {});
+}
+
 Deno.serve(async request => {
     const origin = request.headers.get('origin');
     const headers = corsHeaders(origin);
@@ -1054,6 +1136,85 @@ Deno.serve(async request => {
                 throw new HttpError(401, 'Unauthorized.');
             }
             return await purgeExpiredRegistrations(serviceClient);
+        }
+        if (action === 'purge-bnu-dance') {
+            const configuredSecret = Deno.env.get('BNU_DANCE_REGISTRATION_CRON_SECRET');
+            const receivedSecret = request.headers.get('x-cron-secret');
+            if (!configuredSecret || !receivedSecret || configuredSecret !== receivedSecret) {
+                throw new HttpError(401, 'Unauthorized.');
+            }
+            return await purgeBnuDanceRegistrations(serviceClient);
+        }
+
+        if (action === 'dance-course-submit') {
+            if (typeof body.website === 'string' && body.website.trim()) {
+                throw new HttpError(400, 'Submission was not accepted.');
+            }
+            const courseId = parseInteger(body.courseId, 'Course', 1, 5);
+            const chineseName = requiredText(body.chineseName, 'Chinese name', 120);
+            const englishName = requiredText(body.englishName, 'English name', 160).toUpperCase();
+            const nationality = requiredText(body.nationality, 'Nationality', 80);
+            const gender = body.gender;
+            if (gender !== '男' && gender !== '女') throw new HttpError(400, 'Gender is invalid.');
+            const birthDate = parseBirthDate(body.birthDate, 'Birth date');
+            if (courseId === 1 && birthDate > '2011-01-18') {
+                throw new HttpError(400, 'Course 1 applicants must be at least 16 years old on the first class date.');
+            }
+            const identityNumber = requiredText(body.identityNumber, 'Identity number', 32);
+            if (!/^\d+$/.test(identityNumber)) throw new HttpError(400, 'Identity number must contain digits only.');
+            const phone = requiredText(body.phone, 'Contact phone', 32);
+            if (!/^[+0-9().\-\s]{6,32}$/.test(phone) || phone.replace(/\D/g, '').length < 6) {
+                throw new HttpError(400, 'Contact phone is invalid.');
+            }
+            const wechatId = requiredText(body.wechatId, 'WeChat ID', 160);
+            const danceSchool = requiredText(body.danceSchool, 'Dance organization or school', 160);
+            const emergencyName = requiredText(body.emergencyName, 'Emergency contact name', 120);
+            const emergencyPhone = requiredText(body.emergencyPhone, 'Emergency contact phone', 32);
+            if (!/^[+0-9().\-\s]{6,32}$/.test(emergencyPhone) || emergencyPhone.replace(/\D/g, '').length < 6) {
+                throw new HttpError(400, 'Emergency contact phone is invalid.');
+            }
+            if (body.eligibilityConsent !== true || body.rulesConsent !== true || body.privacyConsent !== true) {
+                throw new HttpError(400, 'All required registration declarations must be accepted.');
+            }
+
+            const key = await getBnuDanceEncryptionKey();
+            const registrationId = crypto.randomUUID();
+            const birthEncrypted = await encryptValue(birthDate, key, `${registrationId}:bnu-dance-birth-date`);
+            const identityEncrypted = await encryptValue(identityNumber, key, `${registrationId}:bnu-dance-identity-number`);
+            const { data: inserted, error: insertError } = await serviceClient
+                .from('bnu_dance_registrations')
+                .insert({
+                    id: registrationId,
+                    course_id: courseId,
+                    chinese_name: chineseName,
+                    english_name: englishName,
+                    nationality,
+                    gender,
+                    birth_date_ciphertext: birthEncrypted.ciphertext,
+                    birth_date_iv: birthEncrypted.iv,
+                    identity_number_ciphertext: identityEncrypted.ciphertext,
+                    identity_number_iv: identityEncrypted.iv,
+                    phone,
+                    wechat_id: wechatId,
+                    dance_school: danceSchool,
+                    emergency_name: emergencyName,
+                    emergency_phone: emergencyPhone,
+                    privacy_consent: true,
+                    rules_consent: true,
+                    eligibility_consent: true
+                })
+                .select('reference_number')
+                .maybeSingle();
+            if (insertError) {
+                console.error('BNU dance registration insert failed:', insertError.code || 'unknown');
+                throw new HttpError(500, 'Could not save the registration.');
+            }
+            return jsonResponse({
+                ok: true,
+                reference: typeof inserted?.reference_number === 'string'
+                    ? inserted.reference_number
+                    : registrationId.slice(0, 8).toUpperCase()
+            }, 200, headers);
         }
 
         if (action === 'racm-submit') {
@@ -1188,6 +1349,72 @@ Deno.serve(async request => {
                 status: 200,
                 headers: downloadHeaders
             });
+        }
+        if (action === 'dance-course-list') {
+            await verifyBnuDanceAdmin(request, supabaseUrl, apiKey);
+            const key = await getBnuDanceEncryptionKey();
+            const registrations: JsonRecord[] = [];
+            for (let offset = 0; ; offset += PAGE_SIZE) {
+                const { data, error } = await serviceClient
+                    .from('bnu_dance_registrations')
+                    .select('*')
+                    .order('submitted_at', { ascending: false })
+                    .range(offset, offset + PAGE_SIZE - 1);
+                if (error) {
+                    console.error('BNU dance registration query failed:', error.code || 'unknown');
+                    throw new HttpError(500, 'Could not load dance course registrations.');
+                }
+                registrations.push(...(data || []));
+                if (!data || data.length < PAGE_SIZE) break;
+                if (registrations.length > 10000) throw new HttpError(503, 'Too many dance registrations to load at once.');
+            }
+            const decrypted: JsonRecord[] = [];
+            for (const registration of registrations) {
+                decrypted.push({
+                    ...registration,
+                    birth_date: await decryptValue(
+                        String(registration.birth_date_ciphertext),
+                        String(registration.birth_date_iv),
+                        key,
+                        `${registration.id}:bnu-dance-birth-date`
+                    ),
+                    identity_number: await decryptValue(
+                        String(registration.identity_number_ciphertext),
+                        String(registration.identity_number_iv),
+                        key,
+                        `${registration.id}:bnu-dance-identity-number`
+                    )
+                });
+            }
+            return jsonResponse({ registrations: decrypted }, 200, headers);
+        }
+        if (action === 'dance-course-update') {
+            await verifyBnuDanceAdmin(request, supabaseUrl, apiKey);
+            const registrationId = typeof body.registrationId === 'string' ? body.registrationId.trim() : '';
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(registrationId)) {
+                throw new HttpError(400, 'Registration ID is invalid.');
+            }
+            const registrationStatus = body.registrationStatus;
+            if (!['pending', 'enrolled', 'completed'].includes(String(registrationStatus))) {
+                throw new HttpError(400, 'Registration status is invalid.');
+            }
+            const certificateNumber = optionalText(body.certificateNumber, 'Certificate number', 120);
+            const { data, error } = await serviceClient
+                .from('bnu_dance_registrations')
+                .update({
+                    registration_status: String(registrationStatus),
+                    completed_at: registrationStatus === 'completed' ? new Date().toISOString() : null,
+                    certificate_number: certificateNumber
+                })
+                .eq('id', registrationId)
+                .select('id')
+                .maybeSingle();
+            if (error) {
+                console.error('BNU dance registration update failed:', error.code || 'unknown');
+                throw new HttpError(500, 'Could not update dance course registration.');
+            }
+            if (!data) throw new HttpError(404, 'Registration was not found.');
+            return jsonResponse({ updated: true }, 200, headers);
         }
         if (action === 'racm-list') {
             const key = await getEncryptionKey();

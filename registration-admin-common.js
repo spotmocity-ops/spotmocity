@@ -113,7 +113,9 @@ window.registrationAdminCommon = (() => {
             dialog.close();
             showApp();
             applyAdminRoleVisibility();
-            if (activeAdminRole !== 'registration') {
+            if (activeAdminRole === 'dance_registration') {
+                await reloadAfterLogin();
+            } else if (activeAdminRole !== 'registration') {
                 await reloadAfterLogin();
                 await fetchSettings();
                 await fetchSubmissions();

@@ -311,6 +311,8 @@ async function loginAdmin(event) {
         applyAdminRoleVisibility();
         if (activeAdminRole === 'registration') {
             switchTab('racm-registrations');
+        } else if (activeAdminRole === 'dance_registration') {
+            switchTab('bnu-dance-registrations');
         } else {
             await fetchSettings();
             await fetchSubmissions();
@@ -351,6 +353,9 @@ async function checkLogin() {
     if (activeAdminRole === 'registration') {
         window.location.hash = 'racm-registrations';
         switchTab('racm-registrations');
+    } else if (activeAdminRole === 'dance_registration') {
+        window.location.hash = 'bnu-dance-registrations';
+        switchTab('bnu-dance-registrations');
     } else {
         await fetchSettings();
         await fetchSubmissions();
@@ -359,19 +364,27 @@ async function checkLogin() {
 }
 
 function applyAdminRoleVisibility() {
-    const allowedTabs = ['racm-registrations'];
-    const tabs = ['approvals', 'art-registrations', 'racm-registrations', 'wine-registrations', 'calendar', 'feedback', 'home-content', 'life-services', 'activity-curation', 'settings', 'backgrounds'];
+    const roleTabs = {
+        registration: ['racm-registrations'],
+        dance_registration: ['bnu-dance-registrations']
+    };
+    const restrictedTabs = roleTabs[activeAdminRole];
+    const tabs = ['approvals', 'art-registrations', 'racm-registrations', 'bnu-dance-registrations', 'wine-registrations', 'calendar', 'feedback', 'home-content', 'life-services', 'activity-curation', 'settings', 'backgrounds'];
     tabs.forEach(name => {
         const tabButton = document.getElementById(`tab-${name}`);
         const view = document.getElementById(`view-${name}`);
-        const restricted = activeAdminRole === 'registration' && !allowedTabs.includes(name);
+        const restricted = restrictedTabs
+            ? !restrictedTabs.includes(name)
+            : activeAdminRole !== 'full' && name === 'bnu-dance-registrations';
         if (tabButton) tabButton.classList.toggle('hidden', restricted);
         if (view && restricted) view.classList.add('hidden');
     });
     const headerTitle = document.querySelector('#admin-app header h1');
     if (headerTitle) headerTitle.textContent = activeAdminRole === 'registration'
         ? '親善大使文化交流之旅 報名管理後台'
-        : '👑 SpotMoCity 超級管理後台';
+        : activeAdminRole === 'dance_registration'
+            ? '舞蹈師資班報名管理後台'
+            : '👑 SpotMoCity 超級管理後台';
     if (activeAdminRole === 'registration') switchTab('racm-registrations');
 }
 
@@ -379,8 +392,11 @@ function switchTab(tab) {
     if (activeAdminRole === 'registration' && tab !== 'racm-registrations') {
         tab = 'racm-registrations';
     }
+    if (activeAdminRole === 'dance_registration' && tab !== 'bnu-dance-registrations') {
+        tab = 'bnu-dance-registrations';
+    }
     if (tab !== 'wine-registrations') window.stopWineRegistrationsAdmin?.();
-    const tabs = ['approvals', 'art-registrations', 'racm-registrations', 'wine-registrations', 'calendar', 'feedback', 'home-content', 'life-services', 'activity-curation', 'settings', 'backgrounds'];
+    const tabs = ['approvals', 'art-registrations', 'racm-registrations', 'bnu-dance-registrations', 'wine-registrations', 'calendar', 'feedback', 'home-content', 'life-services', 'activity-curation', 'settings', 'backgrounds'];
     for (const name of tabs) {
         const active = name === tab;
         document.getElementById(`view-${name}`).classList.toggle('hidden', !active);
@@ -390,6 +406,7 @@ function switchTab(tab) {
     if (tab === 'calendar') renderCalendarEditor();
     if (tab === 'art-registrations') window.loadArtRegistrationsAdmin();
     if (tab === 'racm-registrations') window.loadRacmRegistrationsAdmin();
+    if (tab === 'bnu-dance-registrations') window.loadBnuDanceRegistrationsAdmin();
     if (tab === 'wine-registrations') {
         if (typeof window.loadWineRegistrationsAdmin === 'function') window.loadWineRegistrationsAdmin();
         else document.getElementById('wine-registration-status').textContent = '無法載入品酒坊管理程式，請重新整理頁面。';
@@ -4415,6 +4432,7 @@ function bindEvents() {
     document.getElementById('tab-approvals').addEventListener('click', () => switchTab('approvals'));
     document.getElementById('tab-art-registrations').addEventListener('click', () => switchTab('art-registrations'));
     document.getElementById('tab-racm-registrations').addEventListener('click', () => switchTab('racm-registrations'));
+    document.getElementById('tab-bnu-dance-registrations').addEventListener('click', () => switchTab('bnu-dance-registrations'));
     document.getElementById('tab-wine-registrations').addEventListener('click', () => switchTab('wine-registrations'));
     document.getElementById('tab-calendar').addEventListener('click', () => switchTab('calendar'));
     document.getElementById('tab-feedback').addEventListener('click', () => switchTab('feedback'));

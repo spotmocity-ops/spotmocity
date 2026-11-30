@@ -1,0 +1,165 @@
+(() => {
+    const list = document.getElementById('bnu-dance-registration-admin-list');
+    const message = document.getElementById('bnu-dance-registration-admin-message');
+    const refresh = document.getElementById('bnu-dance-registration-refresh');
+    const total = document.getElementById('bnu-dance-count-all');
+    const completed = document.getElementById('bnu-dance-count-completed');
+    const courseStats = document.getElementById('bnu-dance-course-stats');
+    if (!list || !message || !refresh || !total || !completed || !courseStats) return;
+
+    const common = window.registrationAdminCommon;
+    const courseNames = {
+        1: '課程一：中國舞一至三級',
+        2: '課程二：中國舞三級',
+        3: '課程三：中國舞四至五級',
+        4: '課程四：中國舞五級',
+        5: '課程五：中國舞六級復修班'
+    };
+    const statusNames = { pending: '待處理', enrolled: '已完成報名', completed: '完成課程' };
+    let registrations = [];
+    let loadingSequence = 0;
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
+
+    function showMessage(text, success = false) {
+        common.showMessage(message, text, success);
+    }
+
+    function showError(error, fallback) {
+        common.showError(message, error, fallback, loadRegistrations);
+    }
+
+    function renderCourseStats(loading = false) {
+        const counts = Object.fromEntries(Object.keys(courseNames).map(courseId => [
+            courseId,
+            { total: 0, pending: 0, enrolled: 0, completed: 0 }
+        ]));
+        if (!loading) {
+            registrations.forEach(registration => {
+                const courseCount = counts[String(registration.course_id)];
+                if (!courseCount) return;
+                const status = statusNames[registration.registration_status]
+                    ? registration.registration_status
+                    : 'pending';
+                courseCount.total += 1;
+                courseCount[status] += 1;
+            });
+        }
+
+        courseStats.innerHTML = Object.entries(courseNames).map(([courseId, courseName]) => {
+            const courseCount = counts[courseId];
+            const display = value => loading ? '—' : String(value);
+            return `<article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <h3 class="text-sm font-bold leading-5 text-slate-800">${escapeHtml(courseName)}</h3>
+                    <p class="shrink-0 text-right text-xl font-extrabold text-slate-900">${display(courseCount.total)}<span class="ml-1 text-xs font-semibold text-slate-500">筆</span></p>
+                </div>
+                <p class="mt-1 text-xs text-slate-500">報名總筆數</p>
+                <div class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
+                    <div><p class="text-[11px] text-slate-500">待處理</p><p class="mt-1 font-bold text-amber-700">${display(courseCount.pending)}</p></div>
+                    <div><p class="text-[11px] text-slate-500">已完成報名</p><p class="mt-1 font-bold text-blue-700">${display(courseCount.enrolled)}</p></div>
+                    <div><p class="text-[11px] text-slate-500">完成課程</p><p class="mt-1 font-bold text-green-700">${display(courseCount.completed)}</p></div>
+                </div>
+            </article>`;
+        }).join('');
+    }
+
+    function registrationCard(registration) {
+        const status = statusNames[registration.registration_status] ? registration.registration_status : 'pending';
+        const contactPurged = !registration.phone && !registration.wechat_id &&
+            !registration.emergency_name && !registration.emergency_phone;
+        const statusOptions = Object.entries(statusNames).map(([value, label]) =>
+            `<option value="${value}"${status === value ? ' selected' : ''}>${label}</option>`
+        ).join('');
+        return `<article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <p class="text-sm font-bold text-slate-900">${escapeHtml(registration.reference_number)} · ${escapeHtml(registration.chinese_name)} / ${escapeHtml(registration.english_name)}</p>
+                    <p class="mt-1 text-sm text-slate-600">${escapeHtml(courseNames[registration.course_id] || '課程資料有誤')} · ${escapeHtml(registration.submitted_at)}</p>
+                </div>
+                <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">${escapeHtml(statusNames[status])}</span>
+            </div>
+            <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <div><dt class="text-xs text-slate-500">國籍／性別</dt><dd>${escapeHtml(registration.nationality)} · ${escapeHtml(registration.gender)}</dd></div>
+                <div><dt class="text-xs text-slate-500">出生日期</dt><dd>${escapeHtml(registration.birth_date)}</dd></div>
+                <div><dt class="text-xs text-slate-500">身份證編號</dt><dd class="break-all">${escapeHtml(registration.identity_number)}</dd></div>
+                <div><dt class="text-xs text-slate-500">聯絡電話／WeChat</dt><dd>${contactPurged ? '已按保存期限清除' : `${escapeHtml(registration.phone)} / ${escapeHtml(registration.wechat_id)}`}</dd></div>
+                <div><dt class="text-xs text-slate-500">舞蹈機構／學校</dt><dd>${escapeHtml(registration.dance_school || (contactPurged ? '已按保存期限清除' : '—'))}</dd></div>
+                <div><dt class="text-xs text-slate-500">緊急聯絡人</dt><dd>${contactPurged ? '已按保存期限清除' : `${escapeHtml(registration.emergency_name)} · ${escapeHtml(registration.emergency_phone)}`}</dd></div>
+            </dl>
+            <div class="mt-4 grid gap-3 border-t pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+                <label class="text-xs font-semibold text-slate-600">報名狀態
+                    <select data-status-for="${escapeHtml(registration.id)}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900">${statusOptions}</select>
+                </label>
+                <label class="text-xs font-semibold text-slate-600">證書編號（如已核發）
+                    <input data-certificate-for="${escapeHtml(registration.id)}" type="text" maxlength="120" value="${escapeHtml(registration.certificate_number)}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900">
+                </label>
+                <button type="button" data-save-registration="${escapeHtml(registration.id)}" data-reference="${escapeHtml(registration.reference_number)}" class="self-end rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">儲存</button>
+            </div>
+        </article>`;
+    }
+
+    async function loadRegistrations() {
+        const sequence = ++loadingSequence;
+        message.classList.add('hidden');
+        total.textContent = '—';
+        completed.textContent = '—';
+        renderCourseStats(true);
+        list.innerHTML = '<p class="rounded-lg bg-white p-6 text-center text-sm text-slate-500">載入中…</p>';
+        try {
+            const response = await common.requestApi('dance-course-list', {}, '無法載入舞蹈師資班報名資料。');
+            const result = await response.json();
+            if (sequence !== loadingSequence) return;
+            if (!Array.isArray(result.registrations)) throw new Error('報名資料格式有誤，請重新整理。');
+            registrations = result.registrations;
+            total.textContent = String(registrations.length);
+            completed.textContent = String(registrations.filter(item => item.registration_status === 'completed').length);
+            renderCourseStats();
+            list.innerHTML = registrations.length
+                ? registrations.map(registrationCard).join('')
+                : '<p class="rounded-lg bg-white p-6 text-center text-sm text-slate-500">目前尚無報名資料。</p>';
+        } catch (error) {
+            if (sequence !== loadingSequence) return;
+            registrations = [];
+            total.textContent = '—';
+            completed.textContent = '—';
+            renderCourseStats(true);
+            list.innerHTML = '';
+            showError(error, '載入失敗。');
+        }
+    }
+
+    async function saveRegistration(button) {
+        const registrationId = button.dataset.saveRegistration;
+        const statusInput = list.querySelector(`[data-status-for="${CSS.escape(registrationId)}"]`);
+        const certificateInput = list.querySelector(`[data-certificate-for="${CSS.escape(registrationId)}"]`);
+        if (!statusInput || !certificateInput) throw new Error('找不到報名資料欄位，請重新整理。');
+        if (statusInput.value === 'completed' && !confirm('確認此學員已完成課程？完成狀態會依個資聲明保留核心名冊，並於一年後清除聯絡資料。')) return;
+
+        button.disabled = true;
+        try {
+            await common.requestApi('dance-course-update', {
+                registrationId,
+                registrationStatus: statusInput.value,
+                certificateNumber: certificateInput.value
+            }, '無法更新舞蹈師資班報名資料。');
+            showMessage(`報名編號 ${button.dataset.reference} 已更新。`, true);
+            await loadRegistrations();
+        } catch (error) {
+            showError(error, '更新失敗。');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    refresh.addEventListener('click', loadRegistrations);
+    list.addEventListener('click', event => {
+        const button = event.target.closest('[data-save-registration]');
+        if (button) saveRegistration(button);
+    });
+    window.loadBnuDanceRegistrationsAdmin = loadRegistrations;
+})();
