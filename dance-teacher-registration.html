@@ -81,7 +81,10 @@
         .month-table td.exam-day { background: #f2e5ca; color: #74521c; font-weight: 900; }
         .form-section { position: relative; isolation: isolate; overflow: hidden; margin-top: 42px; border: 1px solid #e2d5c6; border-radius: 16px; background: #fffdfa; padding: clamp(18px, 4vw, 32px); box-shadow: 0 10px 28px #4e32200d; }
         .form-section::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at center, #faf6f0 22%, #faf6f000 75%); content: ""; pointer-events: none; }
+        .course-selection-hint { margin: -4px 0 12px; border-left: 3px solid var(--gold); border-radius: 6px; background: #fff6dd; padding: 9px 12px; color: #5f1719; font-size: .92rem; font-weight: 750; }
         .form-intro { margin: -4px 0 18px; color: var(--muted); }
+        .calendar-empty { margin: 20px 0 8px; color: var(--muted); text-align: center; }
+        .calendar-months[hidden] { display: none; }
         .notice { margin: 16px 0; border-left: 4px solid var(--gold); border-radius: 8px; background: #fbf5e9; padding: 14px 16px; color: #514638; }
         .privacy-copy { max-height: 260px; overflow: auto; margin: 10px 0; border: 1px solid #e7ded2; border-radius: 8px; background: #faf6f0; padding: 14px; font-size: .88rem; }
         .privacy-copy h3 { margin: 14px 0 5px; color: var(--navy); font-size: 1rem; }
@@ -183,10 +186,11 @@
     <main class="container">
         <section class="section" aria-labelledby="course-title">
             <h2 class="section-title" id="course-title">第一步：選擇報讀課程</h2>
+            <p class="course-selection-hint">請選擇一個要報讀的課程；選定後才能提交報名。</p>
             <p class="mobile-calendar-hint">點選課程後，日程表會顯示在所選課程下方。</p>
             <div class="course-calendar">
                 <div class="course-list" role="group" aria-label="選擇師資培訓課程">
-                    <button class="course-card" type="button" data-course="1" aria-pressed="true">
+                    <button class="course-card" type="button" data-course="1" aria-pressed="false">
                         <span class="course-heading"><strong>課程一：中國舞一至三級</strong><span class="course-hours">34小時</span></span>
                         <span class="course-info"><b>對象：</b>須年滿十六歲</span>
                         <span class="course-info"><b>時間：</b>1/18、20、22、25、27、29；2/15、17、19（19:00–23:00）</span>
@@ -233,7 +237,8 @@
                         <span><i style="background:#f4e9e4"></i>上課日</span>
                         <span><i style="background:#f2e5ca"></i>考試日</span>
                     </div>
-                    <div class="calendar-months">
+                    <p class="calendar-empty" id="calendar-empty">請先選擇課程以查看上課及考試日期。</p>
+                    <div class="calendar-months" hidden>
                         <div class="calendar-month"><h4>1月 January</h4><table class="month-table" aria-label="2027年1月"><thead><tr><th>日</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th></tr></thead><tbody id="calendar-january"></tbody></table></div>
                         <div class="calendar-month"><h4>2月 February</h4><table class="month-table" aria-label="2027年2月"><thead><tr><th>日</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th></tr></thead><tbody id="calendar-february"></tbody></table></div>
                     </div>
@@ -244,7 +249,7 @@
         <section class="form-section" id="registration" aria-labelledby="registration-title">
             <div class="form-watermark" aria-hidden="true"></div>
             <h2 class="section-title" id="registration-title">第二步：閱讀聲明並填寫報名資料</h2>
-            <p class="form-intro">目前選報：<strong id="selected-course-label">課程一：中國舞一至三級</strong></p>
+            <p class="form-intro">目前選報：<strong id="selected-course-label" aria-live="polite">尚未選擇課程</strong></p>
             <div class="notice">
                 <strong>報名須知</strong>
                 <ol class="rules-list">
@@ -286,7 +291,7 @@
                 <p><small>此聲明依主辦單位提供的內容呈列；如需更正或補充，請先聯絡澳門舞蹈總會。</small></p>
             </div>
             <form id="dance-registration-form" novalidate>
-                <input type="hidden" name="courseId" id="course-id" value="1">
+                <input type="hidden" name="courseId" id="course-id" value="">
                 <label class="honeypot" aria-hidden="true">請勿填寫<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
                 <div class="field-grid">
                     <div class="field"><label for="name-zh">姓名（中文）<span class="required">*</span></label><input id="name-zh" name="chineseName" type="text" maxlength="120" autocomplete="name" required></div>
@@ -335,12 +340,14 @@
             const submitButton = document.getElementById('submit-registration');
             const courseInput = document.getElementById('course-id');
             const selectedCourseLabel = document.getElementById('selected-course-label');
+            const calendarEmpty = document.getElementById('calendar-empty');
+            const calendarMonths = document.querySelector('.calendar-months');
             const successPanel = document.getElementById('success-panel');
             const referenceNumber = document.getElementById('reference-number');
             const wechatIdText = document.getElementById('registration-wechat-id');
             const copyWechatButton = document.getElementById('copy-wechat-id');
             const copyWechatStatus = document.getElementById('copy-wechat-status');
-            if (!form || !message || !submitButton || !courseInput || !selectedCourseLabel || !successPanel || !referenceNumber || !wechatIdText || !copyWechatButton || !copyWechatStatus) return;
+            if (!form || !message || !submitButton || !courseInput || !selectedCourseLabel || !calendarEmpty || !calendarMonths || !successPanel || !referenceNumber || !wechatIdText || !copyWechatButton || !copyWechatStatus) return;
 
             const registrationOpen = true;
             if (!registrationOpen) {
@@ -427,9 +434,13 @@
                 document.querySelectorAll('[data-course]').forEach(button => {
                     button.setAttribute('aria-pressed', String(button.dataset.course === String(courseId)));
                 });
+                calendarEmpty.hidden = true;
+                calendarMonths.hidden = false;
                 renderMonth('calendar-january', 2027, 1);
                 renderMonth('calendar-february', 2027, 2);
                 placeCalendar();
+                message.textContent = '';
+                message.className = 'form-message';
             }
 
             function showMessage(text, isError) {
@@ -460,6 +471,12 @@
                 event.preventDefault();
                 if (!registrationOpen) {
                     showMessage('此為預覽版，報名尚未開放。', true);
+                    return;
+                }
+                if (!courseInput.value) {
+                    showMessage('請先選擇要報讀的課程。', true);
+                    const firstCourse = document.querySelector('.course-card');
+                    if (firstCourse) firstCourse.focus();
                     return;
                 }
                 if (!form.reportValidity()) return;
@@ -527,7 +544,7 @@
                 }
             });
 
-            chooseCourse('1');
+            placeCalendar();
         })();
     </script>
 </body>
