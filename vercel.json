@@ -25,7 +25,7 @@
   "rewrites": [
     {
       "source": "/mda-exam2027",
-      "destination": "/dance-teacher-registration.html"
+      "destination": "/dance-teacher-registration"
     }
   ]
 }
