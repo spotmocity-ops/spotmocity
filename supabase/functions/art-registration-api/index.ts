@@ -1395,7 +1395,7 @@ Deno.serve(async request => {
                 throw new HttpError(400, 'Registration ID is invalid.');
             }
             const registrationStatus = body.registrationStatus;
-            if (!['pending', 'enrolled', 'completed'].includes(String(registrationStatus))) {
+            if (!['pending', 'enrolled', 'completed', 'excluded'].includes(String(registrationStatus))) {
                 throw new HttpError(400, 'Registration status is invalid.');
             }
             const certificateNumber = optionalText(body.certificateNumber, 'Certificate number', 120);

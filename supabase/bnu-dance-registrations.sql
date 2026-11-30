@@ -17,7 +17,8 @@ create table if not exists public.bnu_dance_registrations (
     emergency_phone text,
     certificate_number text,
     registration_status text not null default 'pending'
-        check (registration_status in ('pending', 'enrolled', 'completed')),
+        constraint bnu_dance_registration_status_check
+        check (registration_status in ('pending', 'enrolled', 'completed', 'excluded')),
     completed_at timestamptz,
     privacy_consent boolean not null check (privacy_consent),
     rules_consent boolean not null check (rules_consent),
