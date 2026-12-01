@@ -41,11 +41,15 @@
         .rich-content a { color: #1d4ed8; text-decoration: underline; }
         .rich-content blockquote { margin: 0.75rem 0; border-left: 3px solid #93c5fd; padding-left: 0.75rem; color: #475569; }
         .rich-content img { display: block; margin: 0.75rem 0; max-width: 100%; height: auto; border-radius: 0.75rem; }
+        .rich-content video { display: block; margin: 0.75rem 0; width: 100%; max-height: 34rem; border-radius: 0.75rem; background: #0f172a; }
         .rich-content .rich-table { width: 100%; margin: 0.75rem 0; border: 1px solid #cbd5e1; border-collapse: separate; border-spacing: 0; border-radius: 0.75rem; overflow: hidden; table-layout: fixed; }
         .rich-content .rich-table-cell { min-width: 4rem; height: 3rem; border: 0; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 0.5rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
         .rich-content .rich-table tr > :last-child { border-right: 0; }
         .rich-content .rich-table tr:last-child > .rich-table-cell { border-bottom: 0; }
         .rich-content th.rich-table-cell { background: #f1f5f9; font-weight: 700; }
+        .rich-content .activity-faq-item { margin: 0.75rem 0; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; }
+        .rich-content .activity-faq-question { cursor: pointer; padding: 0.85rem 1rem; font-weight: 700; color: #1f2937; }
+        .rich-content .activity-faq-answer { padding: 0 1rem 1rem; white-space: pre-line; line-height: 1.7; color: #475569; }
         #hero-detail[data-theme="warm"] > header, #hero-detail[data-theme="warm"] > section:not(#team-section) { background-color: #fffbeb; }
         #hero-detail[data-theme="blue"] > header, #hero-detail[data-theme="blue"] > section:not(#team-section) { background-color: #eff6ff; }
         #hero-detail[data-theme="green"] > header, #hero-detail[data-theme="green"] > section:not(#team-section) { background-color: #ecfdf5; }
@@ -249,6 +253,34 @@
             }
         }
 
+        function linkifyTextNode(textNode) {
+            const text = textNode.textContent || '';
+            const urlPattern = /(https?:\/\/[^\s]+)/gi;
+            const fragment = document.createDocumentFragment();
+            let lastIndex = 0;
+            for (const match of text.matchAll(urlPattern)) {
+                fragment.append(document.createTextNode(text.slice(lastIndex, match.index)));
+                const originalUrl = match[0];
+                const trailingPunctuation = originalUrl.match(/[),.;!?]+$/)?.[0] || '';
+                const url = originalUrl.slice(0, originalUrl.length - trailingPunctuation.length);
+                const safeUrl = safeHttpsUrl(url);
+                if (safeUrl) {
+                    const link = document.createElement('a');
+                    link.href = safeUrl;
+                    link.textContent = url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    fragment.append(link);
+                    if (trailingPunctuation) fragment.append(document.createTextNode(trailingPunctuation));
+                } else {
+                    fragment.append(document.createTextNode(originalUrl));
+                }
+                lastIndex = match.index + originalUrl.length;
+            }
+            fragment.append(document.createTextNode(text.slice(lastIndex)));
+            return fragment;
+        }
+
         function parseArray(value) {
             try {
                 const parsed = JSON.parse(value || '[]');
@@ -350,7 +382,7 @@
             ];
             const available = data.filter(([key, , content]) =>
                 (typeof content === 'string' && content.trim()) ||
-                (key === 'highlights' && getHighlightImages(tabs).length)
+                (key === 'highlights' && (getHighlightImages(tabs).length || safeHttpsUrl(tabs.highlightsVideoUrl)))
             );
             const tabList = document.getElementById('detail-tabs');
             const panels = document.getElementById('detail-panels');
@@ -370,6 +402,16 @@
                 panel.setAttribute('aria-labelledby', `tab-${key}`);
                 panel.className = `${index ? 'hidden' : ''} rich-content whitespace-pre-line leading-7 text-gray-700`;
                 if (key === 'highlights') {
+                    const videoUrl = safeHttpsUrl(tabs.highlightsVideoUrl);
+                    if (videoUrl) {
+                        const video = document.createElement('video');
+                        video.src = videoUrl;
+                        video.controls = true;
+                        video.playsInline = true;
+                        video.preload = 'metadata';
+                        video.setAttribute('aria-label', '活動／品牌亮點影片');
+                        panel.append(video);
+                    }
                     const imageUrls = getHighlightImages(tabs);
                     if (imageUrls.length) {
                         const gallery = document.createElement('div');
@@ -413,9 +455,9 @@
         function sanitizeRichContent(value) {
             const template = document.createElement('template');
             template.innerHTML = String(value || '');
-            const allowedTags = new Set(['P', 'BR', 'H2', 'H3', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'U', 'BLOCKQUOTE', 'A', 'IMG', 'SPAN', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD']);
+            const allowedTags = new Set(['P', 'BR', 'H2', 'H3', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'U', 'BLOCKQUOTE', 'A', 'IMG', 'SPAN', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'DETAILS', 'SUMMARY', 'DIV']);
             const cleanNode = node => {
-                if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent || '');
+                if (node.nodeType === Node.TEXT_NODE) return linkifyTextNode(node);
                 if (node.nodeType !== Node.ELEMENT_NODE) return document.createDocumentFragment();
                 if (!allowedTags.has(node.tagName)) {
                     const fragment = document.createDocumentFragment();
@@ -425,6 +467,9 @@
                 const element = document.createElement(node.tagName.toLowerCase());
                 if (node.tagName === 'TABLE') element.className = 'rich-table';
                 if (node.tagName === 'TH' || node.tagName === 'TD') element.className = 'rich-table-cell';
+                if (node.tagName === 'DETAILS' && node.classList.contains('activity-faq-item')) element.className = 'activity-faq-item';
+                if (node.tagName === 'SUMMARY' && node.parentElement?.classList.contains('activity-faq-item')) element.className = 'activity-faq-question';
+                if (node.tagName === 'DIV' && node.parentElement?.classList.contains('activity-faq-item')) element.className = 'activity-faq-answer';
                 if (node.tagName === 'TH' || node.tagName === 'TD') {
                     if (['left', 'center', 'right'].includes(node.style.textAlign)) element.style.textAlign = node.style.textAlign;
                     if (['top', 'middle', 'bottom'].includes(node.style.verticalAlign)) element.style.verticalAlign = node.style.verticalAlign;
@@ -437,6 +482,7 @@
                         return fragment;
                     }
                     element.href = href;
+                    element.target = '_blank';
                     element.rel = 'noopener noreferrer';
                 }
                 if (node.tagName === 'IMG') {

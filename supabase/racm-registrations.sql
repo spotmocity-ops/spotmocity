@@ -7,7 +7,7 @@ create table if not exists public.racm_registrations (
     birth_date_iv text not null,
     macau_id_ciphertext text not null,
     macau_id_iv text not null,
-    gender text not null check (gender in ('Male', 'Female', 'Prefer not to say')),
+    gender text not null check (gender in ('Male', 'Female')),
     occupation text not null,
     phone text not null check (phone ~ '^[0-9]{8}$'),
     wechat_id text not null,
@@ -25,6 +25,13 @@ create table if not exists public.racm_registrations (
 
 alter table public.racm_registrations
     add column if not exists reference_number text;
+
+alter table public.racm_registrations
+    drop constraint if exists racm_registrations_gender_check;
+
+alter table public.racm_registrations
+    add constraint racm_registrations_gender_check
+    check (gender in ('Male', 'Female'));
 
 create sequence if not exists public.racm_registration_reference_seq
     start with 1
