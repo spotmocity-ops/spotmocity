@@ -2,112 +2,247 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="了解 SpotMoCity 澳聚光的服務內容、審核機制、個人資料保護及使用條款。">
     <title>服務條款聲明 - SpotMoCity 澳聚光</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        /* 針對法律條款的自定義排版 */
-        .legal-content h2 { margin-top: 2.5rem; margin-bottom: 1.25rem; font-size: 1.25rem; font-weight: 700; color: #1e3a8a; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.5rem; }
-        .legal-content p { margin-bottom: 1rem; line-height: 1.8; color: #374151; text-align: justify; }
-        .legal-content ol { list-style-type: none; padding-left: 0; margin-bottom: 1.5rem; counter-reset: item; }
-        .legal-content ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
-        .legal-content li { margin-bottom: 0.75rem; line-height: 1.8; color: #374151; position: relative; }
-        
-        /* 自定義無序清單的點 */
-        .legal-content ul li::marker { color: #9ca3af; }
-        
-        /* 強調文字 */
-        .legal-content strong { color: #111827; font-weight: 600; }
+        :root { color-scheme: light; --ink: #17243b; --muted: #64748b; --blue: #3156a4; --line: #e4eaf1; }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: #f8fafc; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; line-height: 1.8; letter-spacing: .025em; }
+        a { color: inherit; }
+        a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #d88d55; outline-offset: 3px; }
+        .page { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 90px; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
+        .home-link, .date-label { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 8px 15px; font-size: 13px; font-weight: 700; }
+        .home-link { text-decoration: none; box-shadow: 0 3px 12px rgba(30, 48, 80, .04); transition: border-color .2s, color .2s; }
+        .home-link:hover { color: var(--blue); border-color: #b7c8e7; }
+        .home-link svg { width: 16px; height: 16px; }
+        .date-label { color: var(--muted); font-weight: 600; }
+        .layout { display: grid; grid-template-columns: 220px minmax(0, 768px); gap: 32px; align-items: start; justify-content: center; }
+        .sidebar { position: sticky; top: 32px; padding: 20px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(25, 45, 80, .05); }
+        .sidebar-title { margin: 0 0 14px 14px; color: #8a98ad; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+        .toc { display: grid; gap: 4px; }
+        .toc a { display: flex; align-items: baseline; gap: 11px; border-radius: 10px; padding: 10px 12px; color: #64748b; font-size: 13px; font-weight: 600; line-height: 1.5; text-decoration: none; transition: background .2s, color .2s; }
+        .toc a span { color: #a4afbf; font-size: 11px; }
+        .toc a:hover, .toc a.active { background: #eaf0fb; color: #274c99; }
+        .toc a.active span { color: #5273b6; }
+        .mobile-nav { display: none; }
+        .card { overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: 0 18px 55px rgba(25, 45, 80, .06), 0 2px 8px rgba(25, 45, 80, .03); }
+        .hero { position: relative; overflow: hidden; padding: 48px 52px 38px; border-bottom: 1px solid var(--line); background: linear-gradient(130deg, #fff 42%, #f5f8ff 100%); }
+        .hero::after { position: absolute; top: -75px; right: -60px; width: 230px; height: 230px; border: 1px solid rgba(86, 119, 182, .12); border-radius: 50%; box-shadow: 0 0 0 35px rgba(86, 119, 182, .04), 0 0 0 70px rgba(86, 119, 182, .025); content: ""; pointer-events: none; }
+        .eyebrow { position: relative; margin: 0 0 15px; color: #5879b5; font-size: 11px; font-weight: 800; letter-spacing: .18em; }
+        .eyebrow::before { display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; background: #f0ad70; content: ""; }
+        h1 { position: relative; margin: 0; font-size: clamp(26px, 3.4vw, 36px); letter-spacing: .01em; line-height: 1.4; }
+        .hero-subtitle { position: relative; margin: 12px 0 0; color: #7a8aa1; font-size: 13px; letter-spacing: .08em; }
+        .content { padding: 38px 52px 48px; }
+        .intro { margin: 0; color: #475569; }
+        .intro a { color: var(--blue); font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+        .intro-note { margin: 18px 0 0; color: var(--muted); font-size: 14px; }
+        .section { scroll-margin-top: 24px; padding-top: 42px; }
+        .section + .section { margin-top: 42px; border-top: 1px solid #edf1f6; }
+        .section-heading { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+        .section-number { flex: 0 0 auto; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #edf3fd; color: #4368ae; font-size: 12px; font-weight: 800; }
+        h2 { margin: 2px 0 0; font-size: 20px; line-height: 1.65; letter-spacing: .01em; }
+        .summary { display: flex; gap: 13px; margin-bottom: 24px; padding: 16px 18px; border: 1px solid #e1eaf8; border-radius: 14px; background: #f5f8fe; }
+        .summary-icon { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #fff; color: #5377b8; }
+        .summary-icon svg { width: 17px; height: 17px; }
+        .summary-label { display: block; margin-bottom: 2px; color: #496da9; font-size: 12px; font-weight: 800; letter-spacing: .06em; }
+        .summary p { margin: 0; color: #50627d; font-size: 14px; line-height: 1.75; }
+        .terms-list { margin: 0; padding-left: 1.5em; color: #475569; }
+        .terms-list > li { padding-left: .3em; margin: 0 0 16px; }
+        .terms-list > li:last-child { margin-bottom: 0; }
+        .terms-list li::marker { color: #8295b4; font-weight: 700; }
+        .terms-list ul { margin: 8px 0 0; padding-left: 1.3em; }
+        .terms-list ul li { margin-top: 7px; }
+        strong { color: #263852; }
+        .section-text { margin: 0; color: #475569; }
+        .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 52px; border-top: 1px solid var(--line); color: #8491a4; font-size: 12px; }
+        .back-top { position: fixed; right: 24px; bottom: 24px; z-index: 2; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #dbe5f3; border-radius: 50%; background: #fff; color: #355a9b; box-shadow: 0 8px 24px rgba(35, 57, 91, .15); cursor: pointer; transition: transform .2s, box-shadow .2s; }
+        .back-top:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(35, 57, 91, .2); }
+        .back-top svg { width: 20px; height: 20px; }
+        @media (max-width: 800px) {
+            .page { width: min(100% - 32px, 768px); padding-top: 24px; }
+            .topbar { margin-bottom: 20px; }
+            .layout { display: block; }
+            .sidebar { display: none; }
+            .mobile-nav { display: block; margin-bottom: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+            .mobile-nav label { display: block; margin: 0 0 7px 3px; color: #718198; font-size: 12px; font-weight: 700; }
+            .mobile-nav select { width: 100%; padding: 12px 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
+            .hero { padding: 36px 28px 30px; }
+            .content { padding: 30px 28px 38px; }
+            .card-footer { padding: 20px 28px; }
+        }
+        @media (max-width: 420px) {
+            .topbar { align-items: flex-start; flex-wrap: wrap; }
+            .hero { padding: 32px 22px 26px; }
+            .content { padding: 26px 22px 34px; }
+            .card-footer { align-items: flex-start; flex-direction: column; padding: 18px 22px; }
+            .section { padding-top: 34px; }
+            .section + .section { margin-top: 34px; }
+            h2 { font-size: 18px; }
+            .back-top { right: 16px; bottom: 16px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: .01ms !important; }
+        }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen py-10 px-4">
-    
-    <!-- 返回按鈕 -->
-    <div class="max-w-3xl mx-auto mb-6">
-        <a href="index.html" class="text-blue-600 hover:text-blue-800 text-sm font-medium inline-flex items-center gap-1 transition-colors bg-white px-3 py-1.5 rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-            返回首頁
-        </a>
-    </div>
-
-    <!-- 條款主體容器 -->
-    <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm p-6 md:p-10 border border-gray-100">
-        
-        <!-- 標題區 -->
-        <header class="border-b border-gray-200 pb-6 mb-8 text-center md:text-left">
-            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 leading-snug">
-                SpotMoCity 澳聚光——服務條款聲明
-            </h1>
-        </header>
-
-        <!-- 前言 -->
-        <div class="legal-content text-sm md:text-base">
-            <p class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500 text-blue-900 font-medium">
-                歡迎使用「SpotMoCity 澳聚光」（以下簡稱「本網站」或「本平台」）。提交者使用刊登服務前，請仔細閱讀本條款。
-            </p>
-
-            <h2>一、服務內容與模式</h2>
-            <ol>
-                <li>1. 本網站僅提供活動、課程及優惠資訊之網絡展示與宣傳導流服務，不提供線上報名、門票代售、現場簽到或第三方資金託管服務。活動內容、報名及交易由原主辦單位負責。</li>
-                <li>2. <strong>刊登模式：</strong>
-                    <ul>
-                        <li><strong>基礎刊登：</strong>本平台目前為在地社團、文創團體及商戶提供免費基礎資訊刊登服務，具體範圍與規則以網站最新公告為準。</li>
-                        <li><strong>增值推廣服務：</strong>本平台保留推出焦點置頂、首頁 Banner 推薦、社群特別推廣等付費服務之權利。項目、收費及付款方式將於相關服務頁面或專案合約另行公告。</li>
-                    </ul>
-                </li>
-                <li>3. <strong>展示期限：</strong>內容自管理員審核上架日起展示至活動或優惠結束日，單次原則上最長不超過 30 日，特別合作專案除外。</li>
-            </ol>
-
-            <h2>二、資訊提交與審核機制（含實名核實）</h2>
-            <ol>
-                <li>1. 本網站採人工審核。管理員將以 24 至 48 小時為目標完成覆核；如需補充資料或遇特殊情況，處理時間可能延長。</li>
-                <li>2. <strong>實名及商戶核實：</strong>提交者須配合核實程序：
-                    <ul>
-                        <li><strong>個人／獨立創作者：</strong>提供真實姓名，以及身份證明文件影像或編號供管理員查驗；目前不要求手機簡訊驗證。</li>
-                        <li><strong>社團／機構／店家：</strong>提供澳門財政局 M/1 格式開業／變更申報表副本，或商業登記證明編號供本平台核對。</li>
-                    </ul>
-                </li>
-                <li>3. <strong>退款政策（適用於付費增值服務）：</strong>
-                    <ul>
-                        <li>增值推廣服務經收費並審核執行後，除法律另有規定或本平台另有書面承諾外，不接受退款申請。</li>
-                        <li>活動因主辦單位自身原因或不可抗力取消、延期或變更，已收取之推廣費用原則上不退還，亦不可轉移至其他活動；強制性法律規定除外。</li>
-                    </ul>
-                </li>
-                <li>4. <strong>內容變更：</strong>資訊上架後，活動名稱、主辦單位、日期等核心內容如需修正，提交者須聯絡管理員協助。提交者應確保資料正確，並就其提供資料錯誤造成之影響負責。</li>
-            </ol>
-
-            <h2>三、用戶行為規範與智慧財產權</h2>
-            <ol>
-                <li>1. 提交者須確保其具備代表相關社團、機構、店家或創作者提交資訊之資格，並對所提供內容之真實性及合法性負責。</li>
-                <li>2. <strong>智慧財產權：</strong>提交者保證所提供之文字、圖片、海報、字體及影片等素材擁有合法權利或已取得授權，並免費授權本平台於網站及官方社群平台（包括 IG、FB）為刊登及宣傳之目的使用、重製及轉載。如因提交者違反本項保證而令本平台承受直接損失，提交者須在適用法律允許範圍內依法承擔責任。如權利人提出合理異議，本平台可暫停使用或下架相關素材。</li>
-                <li>3. <strong>審查與下架：</strong>本平台可審核、拒絕刊登或下架違法、侵權、詐欺、未經證實之集資／高風險投資／非法借貸／博彩宣傳、模糊或缺少必要資訊，以及涉及色情、暴力、歧視、誹謗或侵犯個人資料之內容。接獲檢舉時，本平台可先行暫停展示並要求補充資料。</li>
-            </ol>
-
-            <h2>四、平台免責聲明</h2>
-            <ol>
-                <li>1. 本網站為資訊展示與導流平台。使用者與主辦單位／店家因報名、消費、退款、現場安全或服務質素所生之爭議，應由相關當事人依法處理；本平台不因此成為交易或活動之主辦方。法律不得排除之責任不受本條限制。</li>
-                <li>2. 資訊由提交者或主辦方提供。人工審核不代表本平台保證資訊絕對真實、即時或完整；使用者應向主辦方核實。</li>
-                <li>3. 因維護、網路故障、第三方平台異動或不可抗力而中斷服務，本平台將在合理範圍內盡力修復；法律不得排除之責任不受本條限制。</li>
-            </ol>
-
-            <h2>五、個人資料保護聲明</h2>
-            <ol>
-                <li>1. 本平台為審核活動申請、業務聯繫及安全核實，可收集提交者提供之姓名、電話、電郵、社交帳號及商業／身份核實資料。提交者選擇作公開活動聯絡方式的電話、電郵及社交帳號會顯示於活動詳情；負責人私人聯絡電話、身份核實電話、證件及商業證明不會公開展示。其他資料僅於上述目的及法律允許範圍內使用；未經同意或法律依據，不會向無關第三方披露。</li>
-                <li>2. <strong>身份證明資料處理：</strong>管理員完成核實後，將盡快從活動資料庫及線上儲存空間刪除身份證明文件影像及證件編號，並只保留「已核實」標記及核實時間。服務供應商備份中的資料會依其保存週期刪除或覆寫，故不承諾備份即時且不可復原地清除。</li>
-                <li>3. 依澳門第 8/2005 號法律《個人資料保護法》，資料當事人可依法行使查閱、更正或刪除資料等權利。請透過本平台官方聯絡方式提出申請；本平台將按適用法律處理。</li>
-            </ol>
-
-            <h2>六、條款修改權</h2>
-            <p>本平台可更新本條款，並於網站公布修訂內容及生效日期。用戶於生效後繼續使用服務，即表示知悉修訂內容；如法律要求另行取得同意，本平台將依規定辦理。</p>
+<body id="top">
+    <div class="page">
+        <div class="topbar">
+            <a class="home-link" href="index.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                返回首頁
+            </a>
+            <span class="date-label">最後更新・2026年12月7日</span>
         </div>
 
-        <!-- 底部更新日期 (可根據實際上線時間修改) -->
-        <footer class="mt-12 pt-6 border-t border-gray-200 flex justify-end">
-            <p class="text-sm text-gray-500 font-medium">最後更新日期：2026年10月27日</p>
-        </footer>
+        <div class="layout">
+            <aside class="sidebar">
+                <p class="sidebar-title">條款目錄 / CONTENTS</p>
+                <nav class="toc" aria-label="條款目錄">
+                    <a href="#services"><span>01</span>服務內容與運作模式</a>
+                    <a href="#review"><span>02</span>提交、交付與審核</a>
+                    <a href="#rights"><span>03</span>用戶行為與智慧財產權</a>
+                    <a href="#disclaimer"><span>04</span>平台免責聲明</a>
+                    <a href="#privacy"><span>05</span>個人資料保護</a>
+                    <a href="#law"><span>06</span>條款修訂與準據法</a>
+                </nav>
+            </aside>
 
+            <main>
+                <div class="mobile-nav">
+                    <label for="quick-jump">快速跳轉章節</label>
+                    <select id="quick-jump">
+                        <option value="">選擇閱讀章節</option>
+                        <option value="services">一、服務內容與運作模式</option>
+                        <option value="review">二、資訊提交、製作交付與審核機制</option>
+                        <option value="rights">三、用戶行為規範與智慧財產權</option>
+                        <option value="disclaimer">四、平台免責聲明</option>
+                        <option value="privacy">五、個人資料保護聲明</option>
+                        <option value="law">六、條款修訂與準據法</option>
+                    </select>
+                </div>
+                <article class="card">
+                    <header class="hero">
+                        <p class="eyebrow">SPOTMOCITY · TERMS OF SERVICE</p>
+                        <h1>SpotMoCity 澳聚光<br>服務條款聲明</h1>
+                        <p class="hero-subtitle">讓在地好事，被更多人看見。</p>
+                    </header>
+                    <div class="content">
+                        <p class="intro">歡迎使用「<a href="https://www.spotmocity.fyi/">SpotMoCity 澳聚光</a>」（以下簡稱「本網站」或「本平台」）。提交者及委託方使用本平台之刊登、推廣或數位製作服務前，請仔細閱讀並同意本條款。一經提交資料或委託服務，即視為您已完全理解並同意受本條款約束。</p>
+                        <p class="intro-note">以下條款涵蓋服務模式、提交與審核、智慧財產權、免責聲明、個人資料保護，以及條款修訂與準據法。各章節的白話摘要僅供快速閱讀，完整內容以條文為準。</p>
+
+                        <section class="section" id="services" aria-labelledby="services-title">
+                            <div class="section-heading"><span class="section-number">01</span><h2 id="services-title">一、服務內容與運作模式</h2></div>
+                            <div class="summary"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13V9l12-5v14L4 13Zm12-5h2a2 2 0 0 1 0 4h-2M6 14l1.5 5h3L9 14" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span class="summary-label">TL;DR・白話摘要</span><p>我們幫你展示資訊及製作數位頁面；活動與款項由主辦方負責。</p></div></div>
+                            <ol class="terms-list">
+                                <li><strong>平台定位與交易邊界：</strong>本平台為澳門在地活動與資源之資訊展示、導流及數位頁面技術支援平台，不提供門票代售、現場簽到、代收款項或第三方資金託管服務。活動執行與金流均由原主辦方全權負責。</li>
+                                <li><strong>服務類別：</strong>本平台提供免費的基礎資訊刊登，以及付費／專案贊助的增值推廣與數位製作服務，如焦點置頂、首頁 Banner 推薦、社群推廣、專屬宣傳網頁及報名表代建等。服務範圍、收費及付款方式以網站公告或專案約定為準。</li>
+                                <li><strong>展示期限：</strong>一般資訊自審核上架日起展示至活動或優惠結束日，單次展示最長不超過 30 日。專屬宣傳網頁、電子節目表及投票網頁於活動結束後 7 日內維持瀏覽，隨後可由本平台歸檔或下架。</li>
+                            </ol>
+                        </section>
+
+                        <section class="section" id="review" aria-labelledby="review-title">
+                            <div class="section-heading"><span class="section-number">02</span><h2 id="review-title">二、資訊提交、製作交付與審核機制</h2></div>
+                            <div class="summary"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span class="summary-label">TL;DR・白話摘要</span><p>資料需經人工核實；代建含兩次免費微調，收費服務啟動後原則上不退款。</p></div></div>
+                            <ol class="terms-list">
+                                <li><strong>人工審核與製作週期：</strong>本平台採人工審核，基礎資訊刊登以 24 至 48 小時為目標完成覆核；如需補充資料或遇特殊情況，處理時間可能延長。數位代建服務於收到完整素材後，按雙方約定時間交付。</li>
+                                <li><strong>實名及商戶核實：</strong>提交者須配合核實程序：
+                                    <ul>
+                                        <li><strong>個人／獨立創作者：</strong>提供真實姓名及身分證明文件影像或編號供管理員查驗。</li>
+                                        <li><strong>社團／機構／店家：</strong>提供澳門財政局 M/1 開業／變更申報表、社團證明或商業登記編號供本平台核對。</li>
+                                    </ul>
+                                </li>
+                                <li><strong>素材提供與修改規範：</strong>委託方應提供完整、正確且有權使用的素材。數位代建服務包含 2 次免費微調；委託方須於初稿交付後 24 小時內確認，逾期將依現有版本上架。</li>
+                                <li><strong>收費與退款政策：</strong>增值推廣或數位頁面製作服務一經收費並啟動執行，除法律另有規定或本平台另有書面承諾外，不接受退款。因主辦方原因或不可抗力取消、延期或變更之活動，已收費用原則上不予退還，亦不可轉移至其他活動；強制性法律規定除外。</li>
+                                <li><strong>內容變更：</strong>資訊上架後，活動名稱、主辦單位、日期等核心內容如需修正，提交者須聯絡管理員協助。提交者應確保資料正確，並就其提供資料錯誤造成之影響負責。</li>
+                            </ol>
+                        </section>
+
+                        <section class="section" id="rights" aria-labelledby="rights-title">
+                            <div class="section-heading"><span class="section-number">03</span><h2 id="rights-title">三、用戶行為規範與智慧財產權</h2></div>
+                            <div class="summary"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4.5 6v5c0 4.6 3.1 8 7.5 10 4.4-2 7.5-5.4 7.5-10V6L12 3Z" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span class="summary-label">TL;DR・白話摘要</span><p>請確保資料真實、素材獲授權；違法、侵權或高風險內容可能被下架。</p></div></div>
+                            <ol class="terms-list">
+                                <li><strong>提交資格：</strong>提交者須確保具備代表相關社團、機構、店家或創作者提交資訊之資格，並對所提供內容之真實性及合法性負責。</li>
+                                <li><strong>素材授權：</strong>提交者保證所提供之文字、圖片、海報、字體及影片等素材擁有合法權利或已取得授權，並免費授權本平台於網站及官方社群平台（包括 IG、FB）為刊登及宣傳之目的使用、重製及轉載。如因提交者違反本項保證而令本平台承受直接損失，提交者須在適用法律允許範圍內依法承擔責任。如權利人提出合理異議，本平台可暫停使用或下架相關素材。</li>
+                                <li><strong>平台權利：</strong>本平台的專屬介面設計、網站內容及其他受保護作品之權利，除另有註明或屬第三方所有者外，歸本平台或其合法權利人所有；未經授權不得擅自使用。</li>
+                                <li><strong>審查與下架：</strong>本平台可審核、拒絕刊登或下架違法、侵權、詐欺、未經證實之集資／高風險投資／非法借貸／博彩宣傳、模糊或缺少必要資訊，以及涉及色情、暴力、歧視、誹謗或侵犯個人資料之內容。接獲檢舉時，本平台可先行暫停展示並要求補充資料。</li>
+                            </ol>
+                        </section>
+
+                        <section class="section" id="disclaimer" aria-labelledby="disclaimer-title">
+                            <div class="section-heading"><span class="section-number">04</span><h2 id="disclaimer-title">四、平台免責聲明</h2></div>
+                            <div class="summary"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg></span><div><span class="summary-label">TL;DR・白話摘要</span><p>活動交易及爭議由相關當事人處理；使用前請向主辦方確認資訊。</p></div></div>
+                            <ol class="terms-list">
+                                <li>本平台提供資訊展示、導流及技術代建，不介入使用者與主辦單位／店家之交易。因報名、消費、退款、現場安全或服務質素所生之爭議，應由相關當事人依法處理；本平台不因此成為交易或活動之主辦方。法律不得排除之責任不受本條限制。</li>
+                                <li>資訊由提交者或主辦方提供。人工審核不代表本平台保證資訊絕對真實、即時或完整；使用者應向主辦方核實。</li>
+                                <li>因維護、網路故障、第三方服務或平台異動、不可抗力等造成服務中斷或損失，本平台將在合理範圍內盡力修復；法律不得排除之責任不受本條限制。</li>
+                            </ol>
+                        </section>
+
+                        <section class="section" id="privacy" aria-labelledby="privacy-title">
+                            <div class="section-heading"><span class="section-number">05</span><h2 id="privacy-title">五、個人資料保護聲明</h2></div>
+                            <div class="summary"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2" stroke-linecap="round"/></svg></span><div><span class="summary-label">TL;DR・白話摘要</span><p>核實證件後會盡快清除線上證件資料；報名資料由主辦方依法負責。</p></div></div>
+                            <ol class="terms-list">
+                                <li>本平台為審核活動申請、業務聯繫及安全核實，可收集提交者提供之姓名、電話、電郵、社交帳號及商業／身份核實資料。提交者選擇作公開活動聯絡方式的電話、電郵及社交帳號會顯示於活動詳情；負責人私人聯絡電話、身份核實電話、證件及商業證明不會公開展示。其他資料僅於上述目的及法律允許範圍內使用；未經同意或法律依據，不會向無關第三方披露。</li>
+                                <li><strong>身份證明資料處理：</strong>管理員完成核實後，將盡快從活動資料庫及線上儲存空間刪除身份證明文件影像及證件編號，並只保留「已核實」標記及核實時間。服務供應商備份中的資料會依其保存週期刪除或覆寫，故不承諾備份即時且不可復原地清除。</li>
+                                <li><strong>代建報名表資料：</strong>透過本平台代建報名表收集之參加者個人資料及轉帳憑證，本平台僅提供技術接收與轉交支援；主辦方須確保其收集、使用及保管該等資料之行為完全符合澳門《個人資料保護法》之規定。</li>
+                                <li><strong>資料當事人權利：</strong>依澳門第 8/2005 號法律《個人資料保護法》，資料當事人可依法行使查閱、更正或刪除資料等權利。請透過本平台官方聯絡方式提出申請；本平台將按適用法律處理。</li>
+                            </ol>
+                        </section>
+
+                        <section class="section" id="law" aria-labelledby="law-title">
+                            <div class="section-heading"><span class="section-number">06</span><h2 id="law-title">六、條款修訂與準據法</h2></div>
+                            <div class="summary"><span class="summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v17M5 7h14M7 7l-4 6h8L7 7Zm10 0-4 6h8l-4-6ZM8 20h8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span class="summary-label">TL;DR・白話摘要</span><p>條款修訂會在網站公布；本條款適用澳門法律，由澳門法院管轄。</p></div></div>
+                            <p class="section-text">本平台保留隨時修訂本服務條款之權利，修訂內容將於本網站公佈後即時生效。用戶於生效後繼續使用服務，即表示知悉修訂內容；如法律要求另行取得同意，本平台將依規定辦理。本條款之解釋與適用，以及因本條款所生之爭議，均受澳門特別行政區法律管轄，並以澳門特別行政區法院為管轄法院。</p>
+                        </section>
+                    </div>
+                    <footer class="card-footer"><span>SpotMoCity 澳聚光</span><span>最後更新日期：2026年12月7日</span></footer>
+                </article>
+            </main>
+        </div>
     </div>
+    <a class="back-top" href="#top" aria-label="回到頂部" title="回到頂部">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 11 6-6 6 6M12 5v14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="site-backgrounds.js"></script>
+    <script>
+        const sections = Array.from(document.querySelectorAll('.section'));
+        const links = Array.from(document.querySelectorAll('.toc a'));
+        const jump = document.getElementById('quick-jump');
+
+        function updateActiveSection() {
+            const threshold = window.innerHeight * 0.3;
+            let active = sections[0];
+            sections.forEach(section => {
+                if (section.getBoundingClientRect().top <= threshold) active = section;
+            });
+            if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+                active = sections[sections.length - 1];
+            }
+            links.forEach(link => {
+                const isActive = link.getAttribute('href') === '#' + active.id;
+                link.classList.toggle('active', isActive);
+                if (isActive) link.setAttribute('aria-current', 'location');
+                else link.removeAttribute('aria-current');
+            });
+            jump.value = active.id;
+        }
+
+        jump.addEventListener('change', () => {
+            const section = document.getElementById(jump.value);
+            if (section) {
+                history.replaceState(null, '', '#' + section.id);
+                section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            }
+        });
+        window.addEventListener('scroll', updateActiveSection, { passive: true });
+        window.addEventListener('resize', updateActiveSection);
+        updateActiveSection();
+    </script>
 </body>
 </html>
