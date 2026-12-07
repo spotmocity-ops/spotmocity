@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="SpotMoCity 澳聚光教學：為澳門教育工作者規劃課堂互動遊戲及學生發展評核工具。">
+    <meta name="theme-color" content="#f8fafc">
+    <title>教學工具 - SpotMoCity 澳聚光</title>
+    <style>
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: #f8fafc; color: #23364a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; line-height: 1.8; letter-spacing: .025em; }
+        a { color: inherit; }
+        a:focus-visible { outline: 3px solid #c47e49; outline-offset: 4px; }
+        .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 0; }
+        .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 15px; }
+        .brand img { display: block; width: 84px; height: auto; }
+        .brand span { padding-left: 10px; border-left: 1px solid #ccd7df; color: #4c6b72; white-space: nowrap; }
+        .home { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border: 1px solid #e0e9e9; border-radius: 999px; background: #fff; color: #49616a; font-size: 13px; font-weight: 700; text-decoration: none; }
+        .home:hover { color: #256c65; border-color: #9dc9bf; }
+        .hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(250px, .85fr); gap: 28px; align-items: center; padding: 62px; border: 1px solid #e2eeea; border-radius: 28px; background: linear-gradient(125deg, #fff 20%, #edf8f3 100%); box-shadow: 0 18px 50px rgba(34, 69, 64, .08); }
+        .hero-copy { position: relative; z-index: 1; }
+        .eyebrow { margin: 0 0 14px; color: #49867b; font-size: 12px; font-weight: 800; letter-spacing: .16em; }
+        h1 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.4; letter-spacing: .01em; }
+        h1 span { color: #398779; }
+        .lead { max-width: 540px; margin: 20px 0 0; color: #586d78; font-size: 16px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+        .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 21px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 800; text-decoration: none; transition: transform .2s, background-color .2s; }
+        .button:hover { transform: translateY(-2px); }
+        .button-primary { background: #347e70; color: #fff; }
+        .button-primary:hover { background: #28695d; }
+        .button-secondary { border-color: #d7e5df; background: #fff; color: #41665f; }
+        .hero-art { position: relative; display: grid; place-items: center; min-height: 290px; }
+        .art-circle { display: grid; place-items: center; width: 230px; height: 230px; border: 1px solid #d6eae1; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 0 25px rgba(255,255,255,.3); }
+        .art-board { width: 172px; padding: 20px; border: 1px solid #dbeae3; border-radius: 18px; background: #fff; box-shadow: 0 14px 30px rgba(40, 100, 84, .1); transform: rotate(-5deg); }
+        .art-title { display: flex; align-items: center; gap: 8px; color: #68867f; font-size: 11px; font-weight: 800; }
+        .art-title::before { width: 20px; height: 20px; border-radius: 7px; background: #f9d99d; content: ""; }
+        .art-lines { display: grid; gap: 10px; margin-top: 17px; }
+        .art-lines span { height: 8px; border-radius: 99px; background: #e8f1ed; }
+        .art-lines span:nth-child(2) { width: 80%; background: #d5ebe1; }
+        .art-lines span:nth-child(3) { width: 60%; }
+        .art-tag { position: absolute; right: 4%; bottom: 40px; padding: 10px 15px; border-radius: 14px; background: #fff; color: #bb8553; font-size: 13px; font-weight: 800; box-shadow: 0 10px 24px rgba(64, 87, 77, .1); }
+        .section { margin-top: 70px; }
+        .section-header { max-width: 720px; margin-bottom: 24px; }
+        .section-kicker { margin: 0 0 7px; color: #588d82; font-size: 12px; font-weight: 800; letter-spacing: .13em; }
+        h2 { margin: 0; color: #253f45; font-size: clamp(24px, 3vw, 30px); line-height: 1.45; }
+        .section-header p:last-child { margin: 10px 0 0; color: #60737c; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+        .card { padding: 30px; border: 1px solid #e3ece9; border-radius: 20px; background: #fff; box-shadow: 0 8px 26px rgba(37, 70, 65, .05); }
+        .card-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: #e9f5ef; color: #428473; }
+        .card-icon.warm { background: #fff4e5; color: #ba8049; }
+        .card-icon svg { width: 24px; height: 24px; }
+        .card h3 { margin: 20px 0 8px; color: #263f46; font-size: 20px; }
+        .card p, .card li { color: #60737c; font-size: 15px; }
+        .card p { margin: 0; }
+        .card ul { margin: 18px 0 0; padding-left: 1.3em; }
+        .card li + li { margin-top: 6px; }
+        .card li::marker { color: #76a79b; }
+        .status { display: inline-block; margin-top: 20px; padding: 4px 10px; border-radius: 999px; background: #f5f8f6; color: #648277; font-size: 12px; font-weight: 800; }
+        .approach { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .approach .card { padding: 24px; }
+        .approach h3 { margin: 0 0 8px; font-size: 16px; }
+        .contact { display: flex; align-items: center; justify-content: space-between; gap: 26px; padding: 38px; border: 1px solid #dfebe4; border-radius: 22px; background: #f0f8f2; }
+        .contact p { max-width: 690px; margin: 10px 0 0; color: #5e756e; }
+        .contact .button { flex-shrink: 0; }
+        .fine-print { margin-top: 20px; color: #60756e; font-size: 13px; }
+        .fine-print a { color: #356e61; text-underline-offset: 3px; }
+        .page-footer { margin-top: 70px; padding: 25px 0 36px; border-top: 1px solid #dfe9e5; color: #647d77; font-size: 13px; }
+        .footer-content { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+        .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+        .footer-links a { text-decoration: none; }
+        .footer-links a:hover { text-decoration: underline; }
+        @media (max-width: 720px) {
+            .wrap { width: min(100% - 32px, 1120px); }
+            .hero { grid-template-columns: 1fr; gap: 8px; padding: 36px 26px 26px; }
+            .hero-art { min-height: 230px; }
+            .art-circle { width: 175px; height: 175px; }
+            .art-board { width: 145px; padding: 16px; }
+            .art-tag { right: 10%; bottom: 16px; }
+            .grid, .approach { grid-template-columns: 1fr; }
+            .section { margin-top: 48px; }
+            .card { padding: 24px; }
+            .contact { flex-direction: column; align-items: flex-start; padding: 26px; }
+        }
+        @media (max-width: 380px) {
+            .brand img { width: 68px; }
+            .brand span { font-size: 13px; }
+            .home { padding: 8px 11px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .button { transition: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="topbar">
+            <a class="brand" href="index.html" aria-label="SpotMoCity 澳聚光首頁">
+                <img src="head.logo.png" width="100" height="60" alt="">
+                <span>教學工具</span>
+            </a>
+            <a class="home" href="index.html">← 返回生活首頁</a>
+        </header>
+
+        <main>
+            <section class="hero" aria-labelledby="hero-title">
+                <div class="hero-copy">
+                    <p class="eyebrow">SPOTMOCITY FOR EDUCATION</p>
+                    <h1 id="hero-title">讓每一次學習，<br><span>都被溫柔看見。</span></h1>
+                    <p class="lead">為澳門的教育工作者，探索更輕鬆的課堂互動與學生發展記錄方式。從一個小小的教學靈感，點亮每個孩子的成長。</p>
+                    <div class="actions">
+                        <a class="button button-primary" href="#tools">探索教學工具</a>
+                        <a class="button button-secondary" href="#contact">合作與需求查詢</a>
+                    </div>
+                </div>
+                <div class="hero-art" aria-hidden="true">
+                    <div class="art-circle">
+                        <div class="art-board">
+                            <div class="art-title">成長小記</div>
+                            <div class="art-lines"><span></span><span></span><span></span></div>
+                        </div>
+                    </div>
+                    <span class="art-tag">✦ 一起探索、一起成長</span>
+                </div>
+            </section>
+
+            <section class="section" id="tools" aria-labelledby="tools-title">
+                <div class="section-header">
+                    <p class="section-kicker">TOOLS FOR EVERY LITTLE MOMENT</p>
+                    <h2 id="tools-title">為教學現場，準備貼心工具</h2>
+                    <p>從課堂互動到成長記錄，我們正規劃實用、直覺且適合不同教學情境的數位支援。</p>
+                </div>
+                <div class="grid">
+                    <article class="card">
+                        <div class="card-icon" aria-hidden="true">✏️</div>
+                        <h3>學生評語生成工具</h3>
+                        <p>選擇學生的特質與學習表現，快速組合三種風格的評語草稿。</p>
+                        <ul>
+                            <li>支援幼稚園、小學及中學的分類選項</li>
+                            <li>評語可編輯、複製及重新組合</li>
+                            <li>目前使用本機句型，尚未連接 AI</li>
+                        </ul>
+                        <a class="button button-primary" href="teaching-comments.html" style="margin-top: 20px">開始使用評語工具 →</a>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon warm" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M7 10v4m-2-2h4m6-1h.01M18 13h.01" stroke-linecap="round"/></svg></div>
+                        <h3>課堂互動遊戲</h3>
+                        <p>為課堂帶來更多參與與笑聲，讓老師依照主題與節奏帶動活動。</p>
+                        <ul>
+                            <li>規劃支援瀏覽器、投屏與平板操作</li>
+                            <li>探索分組互動、抽籤、計分及主題闖關</li>
+                            <li>可洽詢模板與半訂製題庫或視覺設計</li>
+                        </ul>
+                        <span class="status">規劃中・歡迎查詢</span>
+                    </article>
+                    <article class="card">
+                        <div class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l3 3v15H6z" stroke-linejoin="round"/><path d="M15 3v4h4M9 11h6M9 15h6" stroke-linecap="round"/></svg></div>
+                        <h3>學生發展報告與評核</h3>
+                        <p>以 K1 發展報告為起點，規劃讓老師更有條理地記錄每一步成長。</p>
+                        <ul>
+                            <li>規劃班級管理、多領域指標及評語句庫</li>
+                            <li>支援 1–4 級評價與報告草稿的規劃</li>
+                            <li>規劃匯出 Word、PDF 及學期資料清理</li>
+                        </ul>
+                        <span class="status">規劃中・尚未開放使用</span>
+                    </article>
+                </div>
+            </section>
+
+            <section class="section" aria-labelledby="approach-title">
+                <div class="section-header">
+                    <p class="section-kicker">THOUGHTFULLY MADE</p>
+                    <h2 id="approach-title">讓老師專注於真正重要的事</h2>
+                </div>
+                <div class="approach">
+                    <article class="card"><h3>☀️ 簡單直覺</h3><p>以清晰、觸控友善的介面為方向，適合課堂及平板使用。</p></article>
+                    <article class="card"><h3>🌱 貼近教學</h3><p>傾聽澳門教育工作者的需要，逐步設計符合現場的工具。</p></article>
+                    <article class="card"><h3>🛡️ 重視私隱</h3><p>評核系統將以權限隔離及資料保護為設計重點，並按適用法律處理個人資料。</p></article>
+                </div>
+            </section>
+
+            <section class="section" id="contact" aria-labelledby="contact-title">
+                <div class="contact">
+                    <div>
+                        <p class="section-kicker">LET'S CREATE TOGETHER</p>
+                        <h2 id="contact-title">有教學靈感，想和我們分享？</h2>
+                        <p>無論您想了解課堂遊戲、發展報告，或有學校合作及客製化需求，歡迎聯絡我們。現階段請勿透過電郵傳送學生個人資料。</p>
+                    </div>
+                    <a class="button button-primary" href="mailto:spotymocity@gmail.com?subject=SpotMoCity%20%E6%95%99%E5%AD%B8%E5%B7%A5%E5%85%B7%E6%9F%A5%E8%A9%A2">電郵聯絡我們 ↗</a>
+                </div>
+                <p class="fine-print">部分教學工具仍在規劃中；評語工具以本機句型運作，未連接 AI。了解更多：<a href="Terms.html">服務條款及個人資料保護聲明</a>。</p>
+            </section>
+        </main>
+
+        <footer class="page-footer">
+            <div class="footer-content">
+                <span>© 2026 SpotMoCity 澳聚光</span>
+                <nav class="footer-links" aria-label="頁尾導覽">
+                    <a href="index.html">生活首頁</a>
+                    <a href="about.html">關於我們</a>
+                    <a href="Terms.html">服務條款聲明</a>
+                </nav>
+            </div>
+        </footer>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="site-backgrounds.js"></script>
+</body>
+</html>

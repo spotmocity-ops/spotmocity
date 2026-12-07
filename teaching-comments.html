@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f7f7">
+    <title>學生評語生成工具 - SpotMoCity 澳聚光</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f3f7f7; color: #233d45; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; line-height: 1.7; }
+        button, input, select, textarea { font: inherit; }
+        button { cursor: pointer; }
+        :focus-visible { outline: 3px solid #e8ab61; outline-offset: 3px; }
+        .shell { max-width: 1440px; margin: auto; padding: 24px clamp(16px, 3vw, 42px) 60px; }
+        .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .back { color: #36796f; text-decoration: none; font-weight: 700; font-size: 14px; }
+        .intro { padding: 30px 0 25px; }
+        .intro h1 { margin: 5px 0; font-size: clamp(26px, 3vw, 38px); line-height: 1.35; }
+        .intro p { margin: 7px 0; color: #627b7f; }
+        .eyebrow { color: #4a9283; font-size: 12px; letter-spacing: .14em; font-weight: 800; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+        .panel, .result-card { background: white; border: 1px solid #e0ece9; border-radius: 20px; box-shadow: 0 8px 30px rgba(38, 78, 70, .06); }
+        .panel { padding: clamp(20px, 3vw, 30px); }
+        .panel-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 21px; }
+        .muted { color: #6c8285; font-size: 13px; }
+        .tabs, .chips, .subtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tabs { margin: 20px 0; padding: 5px; background: #f0f6f4; border-radius: 14px; }
+        .tab { flex: 1; min-width: 100px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: #617c78; font-weight: 700; }
+        .tab[aria-selected="true"] { background: #fff; color: #28796b; box-shadow: 0 2px 8px #dceae5; }
+        .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        label, .field-label { display: block; font-size: 14px; font-weight: 700; color: #34554f; }
+        input, select, textarea { width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #d5e5e0; border-radius: 10px; background: #fff; color: #233d45; }
+        input::placeholder { color: #9aabaa; }
+        .section { margin-top: 26px; }
+        .section h3 { margin: 0 0 5px; font-size: 16px; }
+        .number { display: inline-grid; place-items: center; width: 25px; height: 25px; margin-right: 7px; background: #e6f4ef; border-radius: 8px; color: #398575; font-size: 13px; }
+        .section p { margin: 0 0 10px; }
+        .subtabs { margin: 12px 0; }
+        .subtab { padding: 5px 10px; border: 0; border-radius: 7px; background: #f0f5f4; color: #667e7a; font-size: 13px; }
+        .subtab[aria-selected="true"] { background: #dcefe9; color: #256d60; font-weight: 700; }
+        .chip { padding: 7px 11px; border: 1px solid #dae9e5; border-radius: 9px; background: #fff; color: #526e68; font-size: 13px; text-align: left; }
+        .chip[aria-pressed="true"] { border-color: #61aa9b; background: #e6f5ef; color: #256f61; font-weight: 700; }
+        .selected { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: #f5faf8; color: #457a6f; font-size: 13px; overflow-wrap: anywhere; }
+        .custom { margin-top: 10px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+        .primary, .secondary, .small-button { border-radius: 10px; font-weight: 700; }
+        .primary { flex: 1; min-width: 220px; padding: 12px 16px; border: 1px solid #398875; background: #398875; color: white; }
+        .primary:hover { background: #2e7364; }
+        .secondary { padding: 12px 16px; border: 1px solid #d7e6e1; background: white; color: #57756e; }
+        .results-heading { margin-bottom: 20px; }
+        .notice { margin: 14px 0 0; padding: 11px 13px; border-radius: 10px; background: #f0f7f4; color: #547a71; font-size: 13px; }
+        .empty { padding: 48px 20px; border: 1px dashed #cfe2da; border-radius: 16px; text-align: center; color: #79938c; }
+        .result-card { margin-top: 14px; padding: 20px; box-shadow: none; }
+        .result-top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+        .result-top h3 { margin: 0; font-size: 16px; }
+        .result-top p { margin: 2px 0 0; }
+        .small-button { padding: 6px 10px; border: 1px solid #dbeae5; background: #fff; color: #397c6e; font-size: 13px; white-space: nowrap; }
+        .small-button:hover, .secondary:hover { background: #f3faf7; }
+        .result-text { min-height: 120px; resize: vertical; line-height: 1.9; background: #f9fcfb; }
+        .result-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+        .error { min-height: 1.7em; margin: 8px 0 0; color: #a34a3b; font-size: 13px; }
+        @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+        @media (max-width: 420px) { .fields { grid-template-columns: 1fr; } .result-top { flex-wrap: wrap; } }
+    </style>
+</head>
+<body class="antialiased">
+<div class="shell">
+    <header class="top">
+        <a class="back" href="teaching.html">← 返回教學工具</a>
+        <span class="eyebrow">SPOTMOCITY FOR EDUCATION</span>
+    </header>
+    <div class="intro">
+        <span class="eyebrow">WORDS FOR GROWTH</span>
+        <h1>用文字，記錄每一份成長 🌱</h1>
+        <p>選擇孩子的特質與表現，為每一段成長寫下溫暖的話。</p>
+    </div>
+    <main class="layout">
+        <section class="panel" aria-labelledby="settings-title">
+            <h2 class="panel-title" id="settings-title">✏️ 老師操作設定區</h2>
+            <p class="muted">選擇適合的描述，可跨分類多選，也可自行補充。</p>
+            <div class="tabs" role="tablist" aria-label="選擇學段" id="grade-tabs"></div>
+            <div class="fields">
+                <label>學生姓名<input id="student-name" value="陳小明" maxlength="80" autocomplete="off"></label>
+                <label>目標字數<select id="target"><option value="80">80 字</option><option value="120" selected>120 字</option><option value="150">150 字</option><option value="200">200 字</option></select></label>
+            </div>
+            <div id="sections"></div>
+            <div class="actions">
+                <button class="primary transition-colors" id="generate" type="button">✨ 一鍵生成 3 種不同風格評語</button>
+                <button class="secondary" id="reset" type="button">🔄 清空重選</button>
+            </div>
+            <p class="error" id="form-error" role="alert"></p>
+        </section>
+        <section class="panel" aria-labelledby="results-title">
+            <div class="results-heading">
+                <h2 class="panel-title" id="results-title">✨ 評語生成結果區</h2>
+                <p class="muted">三種語氣，讓您找到最適合孩子的一段話。「換個說法」使用上次生成的設定，並會覆蓋該卡的手動修改；更改設定後請重新生成。</p>
+                <p class="notice">目前使用本機句型組合，尚未連接 AI。學生資料不會由本工具傳送至 AI 服務；請老師檢閱及修改後使用。目標字數僅供參考，內容較少或選項較多時可能少於或超出目標。</p>
+            </div>
+            <div id="results" aria-live="polite">
+                <div class="empty"><div style="font-size: 34px">📝</div><strong>每個孩子，都值得被好好描述</strong><p>完成左側設定後，點擊生成評語。</p></div>
+            </div>
+            <p class="error" id="result-error" role="alert"></p>
+        </section>
+    </main>
+</div>
+<script>
+(() => {
+    const data = {
+        kindergarten: {
+            label: "🧸 幼稚園",
+            personality: ["天真活潑", "笑容甜美", "充滿好奇心", "乖巧可愛", "容易適應"],
+            conduct: ["懂得分享", "自己收拾玩具", "喜歡幫老師忙", "遵守小規矩"],
+            learning: {
+                "語言故事": ["喜歡聽故事", "詞彙豐富", "勇於完整表達", "喜歡閱讀繪本"],
+                "唱遊體能": ["唱遊投入", "節奏感強", "大肌肉協調佳", "積極參與遊戲"],
+                "美勞手工": ["畫畫色彩豐富", "手工精細", "喜歡創作", "想像力豐富"],
+                "生活認知": ["有數理概念", "觀察力敏銳", "自理能力強", "愛探索新事物"]
+            },
+            improvement: {
+                "生活自理": ["進食速度較慢", "收拾玩具需提醒", "小手肌力量待加強", "午睡習慣待建立", "進食再專心一點"],
+                "社交與表達": ["較害羞不敢說話", "與同伴分享需引導", "分離焦慮/情緒波動", "情緒偶有波動", "適應新環境需時間", "多主動與同伴玩耍", "勇敢大聲說話"]
+            }
+        },
+        primary: {
+            label: "🎒 小學",
+            personality: ["開朗樂觀", "文靜內向", "溫和有禮", "想像力豐富", "誠實守信"],
+            conduct: ["樂於助人", "認真負責", "合群友善", "愛護公物", "守時守紀"],
+            learning: {
+                "中文": ["字跡端正秀麗", "閱讀理解力強", "口語表達流暢", "寫作具創意"],
+                "英文": ["發音標準自然", "敢於開口說英語", "單字拼寫紮實", "互動積極"],
+                "數學": ["邏輯思維敏捷", "計算準確度高", "概念清晰", "解題步驟工整"],
+                "常識/科學": ["對自然好奇", "實驗能力強", "知識面廣", "善於觀察提問"],
+                "術科(音/美/體/資)": ["富有藝術美感", "音感節奏佳", "運動協調好", "數位操作靈活"]
+            },
+            improvement: {
+                "學習習慣與細心度": ["計算或抄寫粗心", "字跡較潦草", "上課容易分心", "欠交或遲交功課", "缺乏複習習慣", "培養細心檢查習慣", "提升上課專注度", "準時完成功課"],
+                "學科與表達": ["課外閱讀量不足", "不敢舉手發言", "英文/普通話不敢開口", "外語不敢開口說", "寫作內容較簡短", "多主動舉手發言"],
+                "群體與情緒": ["做事較急躁", "遇到困難易放棄", "與同學溝通需多點耐心"]
+            }
+        },
+        secondary: {
+            label: "🎓 中學",
+            personality: ["沉著冷靜", "獨立思考", "陽光自信", "抗壓性佳", "待人真誠"],
+            conduct: ["處事有條理", "具領導才能", "善於溝通協調", "對班務有擔當", "自律自愛"],
+            learning: {
+                "中國語文": ["文筆流暢具深度", "閱讀賞析強", "思辨議論清晰", "古詩文紮實"],
+                "英國語文": ["英文寫作嚴謹", "詞彙量豐富", "口語溝通自信", "聽讀理解精準"],
+                "數學": ["邏輯推理嚴密", "空間抽象思維強", "能舉一反三", "解題具毅力"],
+                "科學(物/化/生)": ["科學探究精神強", "實驗操作嚴謹", "善於分析數據", "理論結合生活"],
+                "人文(史/地/公)": ["脈絡梳理清晰", "關心時事議題", "具批判性思維", "資料整理佳"],
+                "術科與資訊": ["程式邏輯佳", "富有創作設計感", "具團隊運動家精神"]
+            },
+            improvement: {
+                "學習方法與自律": ["時間管理待加強", "缺乏課後複習習慣", "讀書方法較死板", "有偏科現象", "缺乏課後溫習習慣", "讀書方法較死記硬背", "有明顯偏科現象", "妥善規劃時間管理", "平衡各科發展", "保持規律複習"],
+                "心態與執行力": ["抗壓性/自信心不足", "想法多但行動力弱", "過於追求完美而焦慮", "抗壓性與自信不足", "想法多但執行力弱", "過度緊張影響發揮", "需提升自主探究精神", "將想法轉化為行動"]
+            }
+        }
+    };
+    const encouragement = {
+        "進食速度較慢": "循序漸進地建立進食節奏", "收拾玩具需提醒": "練習主動收拾玩具", "小手肌力量待加強": "透過手部活動鍛鍊小肌肉", "午睡習慣待建立": "慢慢建立午睡習慣", "進食再專心一點": "進食時更專心",
+        "較害羞不敢說話": "在安心的環境中逐步表達想法", "與同伴分享需引導": "練習與同伴分享", "情緒偶有波動": "學習辨認並表達自己的情緒", "適應新環境需時間": "按自己的步伐熟悉新環境", "多主動與同伴玩耍": "多主動與同伴玩耍", "勇敢大聲說話": "勇敢清楚地表達自己",
+        "計算或抄寫粗心": "養成檢查計算和抄寫的習慣", "字跡較潦草": "放慢書寫速度，讓字跡更工整", "上課容易分心": "逐步提升上課的專注力", "欠交或遲交功課": "練習按時完成功課", "缺乏複習習慣": "建立定期複習的習慣", "培養細心檢查習慣": "培養細心檢查的習慣", "提升上課專注度": "逐步提升上課的專注力", "準時完成功課": "練習按時完成功課",
+        "課外閱讀量不足": "多接觸不同的課外讀物", "不敢舉手發言": "嘗試舉手分享自己的想法", "外語不敢開口說": "勇敢嘗試以外語表達", "寫作內容較簡短": "嘗試在寫作中加入更多細節", "多主動舉手發言": "嘗試舉手分享自己的想法",
+        "做事較急躁": "練習放慢步伐，細心完成事情", "遇到困難易放棄": "遇到困難時嘗試多堅持一步", "與同學溝通需多點耐心": "與同學溝通時多一點耐心",
+        "時間管理待加強": "逐步規劃時間和學習進度", "缺乏課後溫習習慣": "建立課後定期溫習的習慣", "讀書方法較死記硬背": "嘗試理解和運用所學知識", "有明顯偏科現象": "兼顧各科學習，均衡發展", "妥善規劃時間管理": "逐步規劃時間和學習進度", "平衡各科發展": "兼顧各科學習，均衡發展", "保持規律複習": "保持規律複習",
+        "抗壓性與自信不足": "逐步建立自信並學習調適壓力", "想法多但執行力弱": "把想法分成小步驟付諸行動", "過度緊張影響發揮": "練習調整緊張情緒，從容發揮", "需提升自主探究精神": "多主動探索問題和尋找答案", "將想法轉化為行動": "把想法分成小步驟付諸行動"
+    };
+    const encouragementSentences = {
+        "進食速度較慢": "若能在用餐時再專心一點點，準時吃完飯就更棒了",
+        "收拾玩具需提醒": "期許能養成玩完玩具自己歸位的好習慣，做個自理小達人",
+        "小手肌力量待加強": "建議平時多練習握筆畫畫與扣鈕扣，讓小手變得更加靈巧",
+        "較害羞不敢說話": "鼓勵在課堂上勇敢用大聲、完整的句子分享想法，大家都很喜歡聽你說話喔",
+        "與同伴分享需引導": "學習與小朋友輪流玩耍和分享，能交到更多好朋友喔",
+        "分離焦慮/情緒波動": "希望每天都能帶著甜甜的笑容開開心心上學，老師和同學都會陪伴你",
+        "計算或抄寫粗心": "期許在完成作業與測驗後，能養成細心檢查的好習慣，減少無謂失誤",
+        "字跡較潦草": "若能把書寫速度放慢一點，讓字跡更端正工整，作業本一定會更賞心悅目",
+        "上課容易分心": "建議課堂上進一步提升專注力，緊跟老師的教學節奏，吸收效果會更好",
+        "欠交或遲交功課": "期許能妥善規劃課後時間，每天按時完成並檢查功課，做個自律的小學生",
+        "課外閱讀量不足": "鼓勵每天抽出時間閱讀課外讀物，累積更豐富的詞彙與寫作靈感",
+        "不敢舉手發言": "希望你能多給自己一點信心，在課堂上勇敢舉手發表意見，展現你的好點子",
+        "英文/普通話不敢開口": "建議平時多勇敢開口朗讀與對話，語文能力一定會突飛猛進",
+        "做事較急躁": "遇到困難或遊戲競賽時，試著放慢腳步、保持耐心，表現會更穩健",
+        "時間管理待加強": "建議制定更具條理的溫習時間表，提升學習效率，避免臨急抱佛腳",
+        "缺乏課後複習習慣": "期許能養成每日歸納與溫習筆記的習慣，將短期記憶轉化為紮實的知識底蘊",
+        "讀書方法較死板": "建議在學習上多嘗試理解脈絡與舉一反三，找出最適合自己的高效學習策略",
+        "有偏科現象": "在保持優勢科目的同時，若能為弱項科目多投入心力與請教老師，整體成績必能更均衡亮眼",
+        "抗壓性/自信心不足": "面對學業挑戰時，期許能建立更強大的自信心與抗壓能力，相信自己的潛力",
+        "想法多但行動力弱": "鼓勵將腦海中的好構思轉化為具體且持續的行動，定能創造出令人驚豔的成果",
+        "過於追求完美而焦慮": "學習在追求卓越的同時適度放鬆心情，保持穩定的心態才能走得更遠"
+    };
+    const sections = [
+        { key: "personality", title: "性格特質", hint: "孩子給人的獨特印象" },
+        { key: "conduct", title: "處事與群體表現", hint: "與人相處和日常表現" },
+        { key: "learning", title: "各科與學習表現", hint: "先選學科，再跨科選擇表現", categorized: true },
+        { key: "improvement", title: "改進建議與期許", hint: "選擇需要鼓勵的方向，將以正向語句表達", categorized: true }
+    ];
+    const versions = [
+        { title: "版本 A：溫暖鼓勵風", description: "柔和親切，陪伴成長" },
+        { title: "版本 B：客觀俐落風", description: "簡潔清晰，適合成績單" },
+        { title: "版本 C：生動形象風", description: "富有畫面感，記錄亮點" }
+    ];
+    const makeState = () => ({ personality: [], conduct: [], learning: [], improvement: [], custom: {}, category: {} });
+    const states = Object.fromEntries(Object.keys(data).map(key => [key, makeState()]));
+    let grade = "kindergarten";
+    let generated = null;
+    const tabs = document.getElementById("grade-tabs");
+    const container = document.getElementById("sections");
+    const results = document.getElementById("results");
+    const formError = document.getElementById("form-error");
+    const resultError = document.getElementById("result-error");
+
+    function renderTabs() {
+        tabs.replaceChildren();
+        Object.entries(data).forEach(([key, item]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "tab";
+            button.setAttribute("role", "tab");
+            button.setAttribute("aria-selected", String(key === grade));
+            button.textContent = item.label;
+            button.addEventListener("click", () => {
+                grade = key;
+                formError.textContent = "";
+                render();
+                Array.from(tabs.children).find(tab => tab.textContent === item.label).focus();
+            });
+            tabs.append(button);
+        });
+    }
+
+    function renderSections() {
+        container.replaceChildren();
+        const state = states[grade];
+        sections.forEach((section, index) => {
+            const wrapper = document.createElement("section");
+            wrapper.className = "section";
+            const heading = document.createElement("h3");
+            const number = document.createElement("span");
+            number.className = "number";
+            number.textContent = index + 1;
+            heading.append(number, section.title);
+            const hint = document.createElement("p");
+            hint.className = "muted";
+            hint.textContent = section.hint;
+            wrapper.append(heading, hint);
+            let options = data[grade][section.key];
+            let category = "";
+            if (section.categorized) {
+                const categories = Object.keys(options);
+                category = state.category[section.key] || categories[0];
+                const subtabList = document.createElement("div");
+                subtabList.className = "subtabs";
+                subtabList.setAttribute("role", "tablist");
+                subtabList.setAttribute("aria-label", section.title + "分類");
+                categories.forEach(name => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "subtab";
+                    button.setAttribute("role", "tab");
+                    button.setAttribute("aria-selected", String(name === category));
+                    button.textContent = name;
+                    button.addEventListener("click", () => {
+                        state.category[section.key] = name;
+                        renderSections();
+                        Array.from(container.children[index].querySelectorAll(".subtab")).find(tab => tab.textContent === name).focus();
+                    });
+                    subtabList.append(button);
+                });
+                wrapper.append(subtabList);
+                options = options[category];
+            }
+            const chips = document.createElement("div");
+            chips.className = "chips";
+            options.forEach(text => {
+                const isSelected = state[section.key].some(item => item.text === text && item.category === category);
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "chip";
+                button.setAttribute("aria-pressed", String(isSelected));
+                button.textContent = text;
+                button.addEventListener("click", () => {
+                    const list = state[section.key];
+                    const position = list.findIndex(item => item.text === text && item.category === category);
+                    if (position === -1) list.push({ category, text });
+                    else list.splice(position, 1);
+                    renderSections();
+                    Array.from(container.children[index].querySelectorAll(".chip")).find(chip => chip.textContent === text).focus();
+                });
+                chips.append(button);
+            });
+            wrapper.append(chips);
+            if (section.categorized) {
+                const selected = document.createElement("div");
+                selected.className = "selected";
+                selected.textContent = "已選：" + (state[section.key].map(item => item.category + "： " + item.text).join("、") || "尚未選擇");
+                wrapper.append(selected);
+            }
+            const label = document.createElement("label");
+            label.className = "custom muted";
+            label.textContent = "自訂補充";
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = state.custom[section.key] || "";
+            input.placeholder = section.key === "learning" ? "例如：自然科觀察仔細" : "輸入其他觀察或補充";
+            input.maxLength = 500;
+            input.addEventListener("input", () => { state.custom[section.key] = input.value; });
+            label.append(input);
+            wrapper.append(label);
+            container.append(wrapper);
+        });
+    }
+    function render() { renderTabs(); renderSections(); }
+    function join(items) { return items.join("、"); }
+    function makeComment(snapshot, version, revision) {
+        const state = snapshot.state;
+        const selected = key => state[key].map(item => item.text).concat(state.custom[key] ? [state.custom[key]] : []);
+        const personality = selected("personality");
+        const conduct = selected("conduct");
+        const learning = state.learning.map(item => item.category + "方面" + item.text).concat(state.custom.learning ? [state.custom.learning] : []);
+        const improvement = state.improvement.map(item => encouragementSentences[item.text] || "鼓勵" + encouragement[item.text]);
+        if (state.custom.improvement) improvement.push("鼓勵逐步改善「" + state.custom.improvement + "」");
+        const improvementText = improvement.join("。") + "。";
+        const wordings = [
+            [
+                [`${snapshot.name}是個${join(personality)}的孩子。`, `在日常相處中，${snapshot.name}展現出${join(personality)}的特質。`],
+                [`在群體生活中，${snapshot.name}${join(conduct)}，讓人感受到這份用心。`, `與大家相處時，${snapshot.name}展現了${join(conduct)}的表現。`],
+                [`學習方面，${snapshot.name}在${join(learning)}，每一份努力都值得欣賞。`, `在學習旅程中，${snapshot.name}展現了${join(learning)}的表現。`],
+                [`給${snapshot.name}的成長期許：${improvementText}`, `未來的日子裡，給${snapshot.name}一些鼓勵：${improvementText}`]
+            ],
+            [
+                [`${snapshot.name}的性格特質為${join(personality)}。`, `${snapshot.name}展現${join(personality)}的個人特質。`],
+                [`日常及群體表現方面，${snapshot.name}${join(conduct)}。`, `在處事與群體生活中，${snapshot.name}表現出${join(conduct)}。`],
+                [`學習表現方面，${join(learning)}。`, `各科表現：${join(learning)}。`],
+                [`成長建議：${improvementText}`, `未來期許：${improvementText}`]
+            ],
+            [
+                [`${snapshot.name}以${join(personality)}的特質，為日常添上一抹亮色。`, `${join(personality)}，是${snapshot.name}展現出的獨特色彩。`],
+                [`在班級的每一天，${join(conduct)}，描繪出${snapshot.name}與人相處的樣貌。`, `在群體生活的點滴中，${snapshot.name}${join(conduct)}。`],
+                [`學習的畫卷上，${join(learning)}，留下了屬於${snapshot.name}的筆觸。`, `從學習的點滴中，可以看見${snapshot.name}${join(learning)}。`],
+                [`成長的旅途中，給${snapshot.name}的話：${improvementText}`, `接下來的成長路上，給${snapshot.name}的期許：${improvementText}`]
+            ]
+        ];
+        const groups = [personality, conduct, learning, improvement];
+        const parts = groups.flatMap((items, i) => items.length ? [wordings[version][i][revision % 2]] : []);
+        const closings = [
+            ["老師期待見證每一次小小的進步。", "願每天的學習都帶來新的收穫。", "繼續按照自己的步伐，勇敢向前。"],
+            ["期望繼續保持學習的步伐。", "期待在日常學習中持續進步。", "持續累積學習經驗，穩步成長。"],
+            ["願每一天的點滴，累積成成長的足跡。", "讓時間見證每一步努力與收穫。", "在未來的日子裡，繼續探索自己的可能。"]
+        ];
+        const count = text => Array.from(text.replace(/\s/g, "")).length;
+        const closingOptions = closings[version];
+        for (let i = 0; i < closingOptions.length && count(parts.join("")) < snapshot.target - 12; i++) {
+            const closing = closingOptions[(i + revision) % closingOptions.length];
+            if (Math.abs(snapshot.target - count(parts.join("") + closing)) < Math.abs(snapshot.target - count(parts.join("")))) parts.push(closing);
+        }
+        return parts.join("");
+    }
+    function updateCount(textarea, count, target) {
+        count.textContent = `目前 ${Array.from(textarea.value.replace(/\s/g, "")).length} 字（目標約 ${target} 字，含標點）`;
+    }
+    function renderResults() {
+        results.replaceChildren();
+        versions.forEach((version, index) => {
+            const card = document.createElement("article");
+            card.className = "result-card";
+            const top = document.createElement("div");
+            top.className = "result-top";
+            const heading = document.createElement("div");
+            const title = document.createElement("h3");
+            title.textContent = version.title;
+            const description = document.createElement("p");
+            description.className = "muted";
+            description.textContent = version.description;
+            heading.append(title, description);
+            const copy = document.createElement("button");
+            copy.type = "button";
+            copy.className = "small-button";
+            copy.textContent = "📋 一鍵複製";
+            top.append(heading, copy);
+            const textarea = document.createElement("textarea");
+            textarea.className = "result-text";
+            textarea.setAttribute("aria-label", version.title + "評語，可直接編輯");
+            textarea.value = makeComment(generated.snapshot, index, generated.revisions[index]);
+            const bottom = document.createElement("div");
+            bottom.className = "result-bottom";
+            const count = document.createElement("span");
+            count.className = "muted";
+            const regenerate = document.createElement("button");
+            regenerate.type = "button";
+            regenerate.className = "small-button";
+            regenerate.textContent = "🎲 換個說法";
+            updateCount(textarea, count, generated.snapshot.target);
+            textarea.addEventListener("input", () => updateCount(textarea, count, generated.snapshot.target));
+            regenerate.addEventListener("click", () => {
+                generated.revisions[index]++;
+                textarea.value = makeComment(generated.snapshot, index, generated.revisions[index]);
+                updateCount(textarea, count, generated.snapshot.target);
+                copy.textContent = "📋 一鍵複製";
+                resultError.textContent = "";
+            });
+            copy.addEventListener("click", async () => {
+                resultError.textContent = "";
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(textarea.value);
+                    } else {
+                        textarea.focus();
+                        textarea.select();
+                        if (!document.execCommand("copy")) throw new Error("copy failed");
+                        textarea.setSelectionRange(0, 0);
+                    }
+                    copy.textContent = "已複製！";
+                    setTimeout(() => { copy.textContent = "📋 一鍵複製"; }, 2000);
+                } catch (error) {
+                    resultError.textContent = "複製失敗，請選取評語文字後手動複製。";
+                    textarea.focus();
+                    textarea.select();
+                }
+            });
+            bottom.append(count, regenerate);
+            card.append(top, textarea, bottom);
+            results.append(card);
+        });
+    }
+    document.getElementById("generate").addEventListener("click", () => {
+        formError.textContent = "";
+        resultError.textContent = "";
+        const name = document.getElementById("student-name").value.trim();
+        const state = states[grade];
+        if (!name) { formError.textContent = "請輸入學生姓名。"; return; }
+        if (!sections.some(section => state[section.key].length || (state.custom[section.key] || "").trim())) {
+            formError.textContent = "請至少選擇一項描述或輸入自訂補充。";
+            return;
+        }
+        const custom = Object.fromEntries(sections.map(section => [section.key, (state.custom[section.key] || "").trim()]));
+        generated = {
+            snapshot: { name, target: Number(document.getElementById("target").value), state: { ...state, custom } },
+            revisions: [0, 0, 0]
+        };
+        // Keep results tied to the settings used at generation, even if the teacher changes selections later.
+        generated.snapshot.state = JSON.parse(JSON.stringify(generated.snapshot.state));
+        renderResults();
+    });
+    document.getElementById("reset").addEventListener("click", () => {
+        Object.keys(states).forEach(key => { states[key] = makeState(); });
+        grade = "kindergarten";
+        generated = null;
+        document.getElementById("student-name").value = "陳小明";
+        document.getElementById("target").value = "120";
+        formError.textContent = "";
+        resultError.textContent = "";
+        results.replaceChildren();
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "完成左側設定後，點擊生成評語。";
+        results.append(empty);
+        render();
+    });
+    // Future integration: implement callRealAIAPI(snapshot) on a trusted backend.
+    // Obtain consent before sending student data; never place an API key in this HTML.
+    render();
+})();
+</script>
+</body>
+</html>
