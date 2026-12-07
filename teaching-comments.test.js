@@ -8,13 +8,13 @@ const html = fs.readFileSync(path.join(__dirname, "teaching-comments.html"), "ut
 const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 const exposed = script.replace(
     /    render\(\);\s*\}\)\(\);\s*$/,
-    "    globalThis.generator = { data, phrases, advicePhrases, synonymPools, sections, makeChoices, makeComment };\n})();"
+    "    globalThis.generator = { data, phrases, advicePhrases, reportPhrases, reportAdvice, shortAdvice, fourWord, fourWordAdvice, fourWordSynonyms, makeFourOptions, synonymPools, sections, makeChoices, makeComment, shortLength };\n})();"
 );
 assert.notEqual(exposed, script, "Could not expose the generator for testing");
 const element = { addEventListener() {} };
 const context = { document: { getElementById: () => element } };
 vm.runInNewContext(exposed, context);
-const { data, phrases, advicePhrases, synonymPools, sections, makeChoices, makeComment } = context.generator;
+const { data, phrases, advicePhrases, reportPhrases, reportAdvice, shortAdvice, fourWord, fourWordAdvice, fourWordSynonyms, makeFourOptions, synonymPools, sections, makeChoices, makeComment, shortLength } = context.generator;
 
 test("every selectable label has three distinct nonempty wordings", () => {
     assert.ok(Object.keys(synonymPools).length >= 6);
@@ -35,13 +35,100 @@ test("every selectable label has three distinct nonempty wordings", () => {
     }
 });
 
-test("each learning and improvement category contains six to eight options", () => {
+test("expanded personality labels remain available and work in all comment formats", () => {
+    const additions = {
+        kindergarten: ["溫和有禮", "活潑好動", "安靜乖巧", "樂觀開朗", "純真率直", "細心觀察", "勇敢自信", "善解人意"],
+        primary: ["沉穩踏實", "熱情友善", "心思細膩", "好奇好問", "真誠坦率", "積極進取", "幽默開朗", "堅毅不屈"],
+        secondary: ["穩重內斂", "豁達開朗", "求真務實", "敏銳洞察", "堅毅果敢", "溫文儒雅", "創意十足", "成熟自律"]
+    };
+    const counts = { kindergarten: 18, primary: 24, secondary: 18 };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    for (const [grade, labels] of Object.entries(additions)) {
+        const options = data[grade];
+        assert.equal(options.personality.length, counts[grade]);
+        assert.equal(new Set(options.personality).size, counts[grade]);
+        const [subject, subjectLabels] = Object.entries(options.learning)[0];
+        const [category, adviceLabels] = Object.entries(options.improvement)[0];
+        for (const label of labels) {
+            assert.ok(options.personality.includes(label), `${grade}: ${label}`);
+            const state = {
+                personality: [{ category: "", text: label }],
+                conduct: [],
+                learning: [{ category: subject, text: subjectLabels[0] }],
+                improvement: [{ category, text: adviceLabels[0] }],
+                custom: {}
+            };
+            const choices = makeChoices(state);
+            for (const mode of ["original", "report"]) {
+                const snapshot = { state, name: "", nameStyle: "none", grade, mode, target: 120 };
+                for (let version = 0; version < 3; version++) {
+                    const text = makeComment(snapshot, version, 0, choices, offsets);
+                    const bank = mode === "report" ? reportPhrases : phrases;
+                    assert.ok(text.includes(bank[label][choices.personality[0][version]]), `${label}: ${text}`);
+                    const short = makeComment({ ...snapshot, target: "25-35" }, version, 0, choices, offsets);
+                    assert.ok((fourWordSynonyms[fourWord(label)] || [fourWord(label)]).some(word => short.includes(word)), `${label}: ${short}`);
+                }
+                const context = makeComment({ ...snapshot, name: "陳小明", nameStyle: "context" }, 0, 0, choices, offsets);
+                assert.ok(context.startsWith(label + "的陳小明，"), context);
+            }
+            const four = { state, grade, target: "four", four: makeFourOptions(state) };
+            for (const version of [0, 2]) {
+                const text = makeComment(four, version, 0);
+                assert.match(text, /^[\u3400-\u9fff]{4}，[\u3400-\u9fff]{4}$/);
+                assert.ok((fourWordSynonyms[fourWord(label)] || [fourWord(label)]).includes(text.split("，")[0]), text);
+            }
+        }
+    }
+    for (const label of ["細膩敏感", "獨立自主", "幽默風趣", "富有同理心", "好奇心強", "沉穩冷靜"]) {
+        assert.ok(data.primary.personality.includes(label), label);
+    }
+});
+
+test("learning and improvement categories contain the requested number of options", () => {
     for (const [grade, options] of Object.entries(data)) {
         for (const section of ["learning", "improvement"]) {
             for (const [category, labels] of Object.entries(options[section])) {
-                assert.ok(labels.length >= 6 && labels.length <= 8, `${grade} ${section} ${category}: ${labels.length}`);
+                const minimum = grade === "kindergarten" && category === "學習與活動探索" ? 5 : 6;
+                assert.ok(labels.length >= minimum && labels.length <= 8, `${grade} ${section} ${category}: ${labels.length}`);
                 assert.equal(new Set(labels).size, labels.length, `${grade} ${category}`);
             }
+        }
+    }
+});
+
+test("subject-improvement tabs generate constructive advice in every format", () => {
+    const categories = {
+        kindergarten: ["學習與活動探索", ["語言表達待豐富", "小手肌與美勞需多練習", "唱遊律動可更投入", "認知與觀察力待培養", "繪本閱讀興趣待提升"]],
+        primary: ["各科學習提升", ["中文閱讀與寫作待加強", "字跡工整度有待提升", "英文聽說與單字需鞏固", "數學運算與審題需細心", "常識探索與提問可更主動", "術科與體能可多參與"]],
+        secondary: ["學科深度與突破", ["中國語文思辨與文筆待深化", "英國語文運用與詞彙需拓展", "數學邏輯推理與解題需加強", "科學探究與數據分析待提升", "人文學科脈絡整理需加強", "資訊科技與實作能力待提升"]]
+    };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    assert.ok(!data.kindergarten.improvement["生活自理"].includes("進食再專心一點"));
+    for (const [grade, [category, labels]] of Object.entries(categories)) {
+        assert.deepEqual(Array.from(data[grade].improvement[category]), labels);
+        const [subject, subjectLabels] = Object.entries(data[grade].learning)[0];
+        for (const label of labels) {
+            const state = {
+                personality: [{ category: "", text: data[grade].personality[0] }],
+                conduct: [],
+                learning: [{ category: subject, text: subjectLabels[0] }],
+                improvement: [{ category, text: label }],
+                custom: {}
+            };
+            const choices = makeChoices(state);
+            for (const mode of ["original", "report"]) {
+                const snapshot = { state, name: "", nameStyle: "none", grade, mode, target: 120 };
+                for (let version = 0; version < 3; version++) {
+                    const text = makeComment(snapshot, version, 0, choices, offsets);
+                    const advice = mode === "report" ? reportAdvice[label] : advicePhrases[label][choices.improvement[0][version]];
+                    assert.ok(text.includes(advice), `${label}: ${text}`);
+                    assert.ok(!text.includes(label), text);
+                    const short = makeComment({ ...snapshot, target: "25-35" }, version, 0, choices, offsets);
+                    assert.ok(short.includes(shortAdvice[label]), `${label}: ${short}`);
+                }
+            }
+            const snapshot = { state, grade, target: "four", four: makeFourOptions(state) };
+            assert.ok(makeComment(snapshot, 2, 0).endsWith(fourWordAdvice[label]), label);
         }
     }
 });
@@ -195,5 +282,276 @@ test("the name appears once at the start for every section combination", () => {
                 if (grade === "kindergarten") assert.doesNotMatch(comment, /畫卷|添上一抹亮色|留下筆觸|成長的足跡/);
             }
         }
+    }
+});
+
+test("name display styles work across report modes and target lengths", () => {
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    const examples = {
+        personality: { category: "", text: "開朗樂觀" },
+        conduct: { category: "", text: "樂於助人" },
+        learning: { category: "數學", text: "計算準確度高" },
+        improvement: { category: "學習習慣", text: "計算或抄寫粗心" }
+    };
+    for (let mask = 1; mask < 16; mask++) {
+        const state = { personality: [], conduct: [], learning: [], improvement: [], custom: {} };
+        sections.forEach((section, index) => {
+            if (mask & (1 << index)) state[section.key].push(examples[section.key]);
+        });
+        const choices = makeChoices(state);
+        for (const mode of ["original", "report"]) {
+            for (const target of ["25-35", "50-65", "100-120", "150-180"]) {
+                for (const nameStyle of ["none", "start", "context"]) {
+                    const snapshot = { state, name: "陳小明", nameStyle, mode, target, grade: "primary" };
+                    for (let version = 0; version < 3; version++) {
+                        const text = makeComment(snapshot, version, 0, choices, offsets);
+                        assert.equal(text.split("陳小明").length - 1, nameStyle === "none" ? 0 : 1, text);
+                        if (nameStyle === "start") {
+                            assert.ok(text.startsWith("陳小明"), text);
+                            assert.doesNotMatch(text, /^陳小明[，,：:。]/, text);
+                            assert.doesNotMatch(text, /^陳小明(?:從日常表現看|平日可見|日常觀察可見|期許|期盼|期望|建議|鼓勵)/, text);
+                            for (let revision = 1; revision <= 3; revision++) {
+                                const revised = makeComment(snapshot, version, revision, choices, offsets);
+                                assert.ok(revised.startsWith("陳小明"), revised);
+                                assert.doesNotMatch(revised, /^陳小明[，,：:。]|^陳小明(?:從日常表現看|平日可見|日常觀察可見|期許|期盼|期望|建議|鼓勵)/, revised);
+                            }
+                        }
+                        if (nameStyle === "context") {
+                            assert.ok(text.startsWith(mask & 1 ? "開朗樂觀的陳小明，" : "在師長眼中，陳小明，"), text);
+                        }
+                        assert.doesNotMatch(text, /undefined|，，|，。|^，/);
+                    }
+                }
+            }
+        }
+    }
+});
+
+test("name-first style connects naturally when only custom advice is provided", () => {
+    const state = { personality: [], conduct: [], learning: [], improvement: [], custom: { improvement: "耐心等待" } };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    for (const mode of ["original", "report"]) {
+        for (const target of ["25-35", "50-65", "100-120", "150-180"]) {
+            const snapshot = { state, name: "陳小明", nameStyle: "start", mode, target, grade: "primary" };
+            const text = makeComment(snapshot, 0, 0, makeChoices(state), offsets);
+            assert.ok(text.startsWith("陳小明") && text.includes("耐心等待"), text);
+            assert.doesNotMatch(text, /^陳小明[，,：:。]|^陳小明(?:其他改善方向|期許|建議|鼓勵)/, text);
+        }
+    }
+});
+
+test("context name style retains all other observations and leaves eight-character mode nameless", () => {
+    const state = {
+        personality: [{ category: "", text: "開朗樂觀" }, { category: "", text: "溫和有禮" }],
+        conduct: [{ category: "", text: "樂於助人" }],
+        learning: [{ category: "數學", text: "計算準確度高" }],
+        improvement: [{ category: "學習習慣", text: "計算或抄寫粗心" }],
+        custom: { personality: "觀察細膩" }
+    };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    const snapshot = { state, name: "陳小明", nameStyle: "context", mode: "report", target: "100-120", grade: "primary" };
+    const text = makeComment(snapshot, 0, 0, makeChoices(state), offsets);
+    assert.ok(text.startsWith("開朗樂觀的陳小明，"), text);
+    assert.match(text, /溫和|有禮|禮貌/);
+    assert.ok(text.includes("觀察細膩") && text.includes("數學"), text);
+    const four = { ...snapshot, target: "four", four: makeFourOptions(state) };
+    for (let version = 0; version < 3; version++) {
+        assert.match(makeComment(four, version, 0), /^[\u3400-\u9fff]{4}，[\u3400-\u9fff]{4}$/);
+    }
+});
+
+test("formal mode covers every label without colloquial or figurative language", () => {
+    const informal = /喔|呢|啦|呀|棒棒|畫卷|添上一抹亮色|留下筆觸|走進故事的世界|甜甜的/;
+    for (const [grade, options] of Object.entries(data)) {
+        for (const section of sections) {
+            const groups = section.categorized ? Object.values(options[section.key]) : [options[section.key]];
+            if (section.key === "learning" && options.generalLearning) groups.push(options.generalLearning);
+            for (const label of groups.flat()) {
+                if (section.key === "improvement") {
+                    assert.ok(reportAdvice[label], `${grade}: ${label}`);
+                    assert.doesNotMatch(reportAdvice[label], informal, label);
+                    assert.ok(!reportAdvice[label].includes(label), label);
+                } else {
+                    assert.equal(reportPhrases[label].length, 3, label);
+                    assert.equal(new Set(reportPhrases[label]).size, 3, label);
+                    reportPhrases[label].forEach(text => assert.doesNotMatch(text, informal, label));
+                }
+            }
+        }
+    }
+});
+
+test("formal versions retain selected observations and section order for every grade", () => {
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    for (const [grade, options] of Object.entries(data)) {
+        const [subject, subjectLabels] = Object.entries(options.learning)[0];
+        const [category, adviceLabels] = Object.entries(options.improvement)[0];
+        const state = {
+            personality: [{ category: "", text: options.personality[0] }],
+            conduct: [{ category: "", text: options.conduct[0] }],
+            learning: [{ category: subject, text: subjectLabels[0] }],
+            improvement: [{ category, text: adviceLabels[0] }],
+            custom: {}
+        };
+        const choices = makeChoices(state);
+        const snapshot = { state, name: "測試學生", grade, target: 120, mode: "report" };
+        const comments = [0, 1, 2].map(version => makeComment(snapshot, version, 0, choices, offsets));
+        assert.equal(new Set(comments).size, 3);
+        comments.forEach((text, version) => {
+            const positions = sections.map(section => {
+                const item = state[section.key][0];
+                const phrase = section.key === "improvement"
+                    ? reportAdvice[item.text]
+                    : reportPhrases[item.text][choices[section.key][0][version]];
+                return text.indexOf(phrase);
+            });
+            assert.ok(!text.includes("測試學生"));
+            assert.ok(text.includes(subject));
+            assert.ok(positions.every(position => position >= 0));
+            assert.ok(positions.every((position, index) => !index || position > positions[index - 1]));
+            assert.doesNotMatch(text, /喔|呢|啦|呀|棒棒|畫卷|添上一抹亮色|留下筆觸/);
+            assert.notEqual(makeComment(snapshot, version, 1, choices, offsets), text);
+        });
+    }
+});
+
+test("formal mode preserves custom observations and supports every section independently", () => {
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    for (const section of sections) {
+        const state = { personality: [], conduct: [], learning: [], improvement: [], custom: {} };
+        state.custom[section.key] = section.key === "improvement" ? "耐心等待" : "觀察細膩";
+        const snapshot = { state, name: "測試學生", grade: "kindergarten", target: 120, mode: "report" };
+        for (let version = 0; version < 3; version++) {
+            const text = makeComment(snapshot, version, 0, makeChoices(state), offsets);
+            assert.ok(!text.includes("測試學生"));
+            assert.ok(text.includes(state.custom[section.key]));
+            assert.doesNotMatch(text, /undefined|。的其他/);
+        }
+    }
+});
+
+test("four-character banks cover every selectable observation", () => {
+    const format = /^[\u3400-\u9fff]{4}$/;
+    const pools = Object.fromEntries(sections.map(section => [section.key, new Set()]));
+    for (const [grade, options] of Object.entries(data)) {
+        for (const section of sections) {
+            const groups = section.categorized ? Object.values(options[section.key]) : [options[section.key]];
+            if (section.key === "learning" && options.generalLearning) groups.push(options.generalLearning);
+            for (const label of groups.flat()) {
+                const word = section.key === "improvement" ? fourWordAdvice[label] : fourWord(label);
+                assert.match(word || "", format, `${grade} ${section.key} ${label}`);
+                if (section.key === "improvement") assert.ok(shortAdvice[label], label);
+                pools[section.key].add(word);
+            }
+        }
+    }
+    for (const [section, words] of Object.entries(pools)) assert.ok(words.size >= 12, section);
+    for (const [label, alternatives] of Object.entries(fourWordSynonyms)) {
+        alternatives.forEach(word => assert.match(word, format, label));
+    }
+});
+
+test("four-character mode generates three distinct and evidence-based eight-character comments", () => {
+    const state = {
+        personality: [{ category: "", text: "開朗樂觀" }], conduct: [],
+        learning: [{ category: "數學", text: "計算準確度高" }],
+        improvement: [{ category: "課堂專注與紀律", text: "上課容易分心走神" }],
+        custom: {}
+    };
+    const snapshot = { state, name: "陳小明", grade: "primary", mode: "original", target: "four", four: makeFourOptions(state) };
+    const comments = [0, 1, 2].map(version => makeComment(snapshot, version, 0));
+    assert.equal(new Set(comments).size, 3);
+    for (const text of comments) {
+        assert.match(text, /^[\u3400-\u9fff]{4}，[\u3400-\u9fff]{4}$/);
+        assert.ok(!text.includes("陳小明"));
+    }
+    assert.ok(comments[0].includes("，"));
+    assert.match(comments[2], /宜加專注|望更專注|期能專心/);
+    for (let version = 0; version < 3; version++) {
+        for (let revision = 0; revision < 10; revision++) {
+            assert.match(makeComment(snapshot, version, revision), /^[\u3400-\u9fff]{4}，[\u3400-\u9fff]{4}$/);
+        }
+    }
+});
+
+test("25–35-character report preserves the selected four areas without names", () => {
+    const state = {
+        personality: [{ category: "", text: "開朗樂觀" }],
+        conduct: [{ category: "", text: "樂於助人" }],
+        learning: [{ category: "數學", text: "計算準確度高" }],
+        improvement: [{ category: "課堂專注與紀律", text: "上課容易分心走神" }],
+        custom: {}
+    };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    const snapshot = { state, name: "陳小明", grade: "primary", mode: "report", target: "25-35" };
+    const comment = makeComment(snapshot, 0, 0, makeChoices(state), offsets);
+    assert.ok(shortLength(comment) >= 25 && shortLength(comment) <= 35, comment);
+    assert.ok(!comment.includes("陳小明"));
+    for (const word of ["開朗樂觀", "樂於助人", "數學", "計算準確", "專心聽課"]) assert.ok(comment.includes(word), comment);
+});
+
+test("short reports prefer an in-range phrasing when multiple subjects fit", () => {
+    const state = {
+        personality: [{ category: "", text: "開朗樂觀" }],
+        conduct: [{ category: "", text: "樂於助人" }],
+        learning: [
+            { category: "中文", text: "閱讀理解力強" },
+            { category: "數學", text: "計算準確度高" }
+        ],
+        improvement: [{ category: "學習習慣", text: "計算或抄寫粗心" }],
+        custom: {}
+    };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    const snapshot = { state, name: "", grade: "primary", mode: "report", target: "25-35" };
+    for (let version = 0; version < 3; version++) {
+        const text = makeComment(snapshot, version, 0, makeChoices(state), offsets);
+        assert.ok(shortLength(text) >= 25 && shortLength(text) <= 35, text);
+        assert.ok(text.includes("中文") && text.includes("數學"), text);
+    }
+});
+
+test("longer reports select fitting sentence variants without dropping observations", () => {
+    const state = {
+        personality: [{ category: "", text: "開朗樂觀" }, { category: "", text: "溫和有禮" }],
+        conduct: [{ category: "", text: "樂於助人" }, { category: "", text: "認真負責" }],
+        learning: [
+            { category: "中文", text: "閱讀理解力強" },
+            { category: "數學", text: "計算準確度高" },
+            { category: "數學", text: "邏輯思維敏捷" }
+        ],
+        improvement: [
+            { category: "學習習慣", text: "計算或抄寫粗心" },
+            { category: "課堂專注與紀律", text: "上課容易分心走神" }
+        ],
+        custom: {}
+    };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    const choices = makeChoices(state);
+    for (const [target, min, max] of [["50-65", 50, 65], ["100-120", 100, 120]]) {
+        const snapshot = { state, name: "", grade: "primary", mode: "report", target };
+        for (let version = 0; version < 3; version++) {
+            const text = makeComment(snapshot, version, 0, choices, offsets);
+            assert.ok(shortLength(text) >= min && shortLength(text) <= max, `${target}: ${text}`);
+            assert.ok(text.includes("中文") && text.includes("數學"), text);
+            assert.ok(/覆核|檢查/.test(text) && /專心|專注/.test(text), text);
+            const variations = new Set(Array.from({ length: 6 }, (_, revision) =>
+                makeComment(snapshot, version, revision, choices, offsets)
+            ));
+            assert.ok(variations.size >= 5, `${target}: ${version}`);
+        }
+    }
+    const detailed = {
+        ...state,
+        personality: [...state.personality, { category: "", text: "誠實守信" }],
+        conduct: [...state.conduct, { category: "", text: "守時守紀" }],
+        improvement: [...state.improvement, { category: "學習習慣", text: "欠交或遲交功課" }]
+    };
+    const snapshot = { state: detailed, name: "", grade: "primary", mode: "report", target: "150-180" };
+    const detailedChoices = makeChoices(detailed);
+    for (let version = 0; version < 3; version++) {
+        const text = makeComment(snapshot, version, 0, detailedChoices, offsets);
+        assert.ok(shortLength(text) >= 150 && shortLength(text) <= 180, text);
+        assert.ok(text.includes("中文") && text.includes("數學"), text);
+        assert.ok(/覆核|檢查/.test(text) && /專心|專注/.test(text) && /功課|作業/.test(text), text);
     }
 });

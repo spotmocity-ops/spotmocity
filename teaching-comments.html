@@ -60,6 +60,7 @@
         .result-top h3 { margin: 0; font-size: 16px; }
         .result-top p { margin: 2px 0 0; }
         .small-button { padding: 6px 10px; border: 1px solid #dbeae5; background: #fff; color: #397c6e; font-size: 13px; white-space: nowrap; }
+        .small-button:disabled { cursor: not-allowed; opacity: .5; }
         .small-button:hover, .secondary:hover { background: #f3faf7; }
         .result-text { min-height: 120px; resize: vertical; line-height: 1.9; background: #f9fcfb; }
         .result-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
@@ -86,8 +87,27 @@
             <div class="tabs" role="tablist" aria-label="選擇學段" id="grade-tabs"></div>
             <div class="fields">
                 <label>學生姓名<input id="student-name" value="陳小明" maxlength="80" autocomplete="off"></label>
-                <label>目標字數<select id="target"><option value="80">80 字</option><option value="120" selected>120 字</option><option value="150">150 字</option><option value="200">200 字</option></select></label>
+                <label>目標字數<select id="target">
+                    <option value="four">8 字四字詞版（傳統成績表專用，不含姓名）</option>
+                    <option value="25-35">極簡短語版（約 25–35 字）</option>
+                    <option value="50-65">精簡兩行版（約 50–65 字）</option>
+                    <option value="100-120" selected>標準成績表版（約 100–120 字）</option>
+                    <option value="150-180">詳盡評估版（約 150–180 字）</option>
+                </select></label>
             </div>
+            <label style="margin-top: 12px">姓名顯示模式
+                <select id="name-style">
+                    <option value="none">不顯示姓名（純成績表標準）</option>
+                    <option value="start">名字 ＋ 情境／形容（自然推薦）</option>
+                    <option value="context">形容詞 ＋ 名字（親切修飾式）</option>
+                </select>
+            </label>
+            <label style="margin-top: 12px">評語模式
+                <select id="comment-mode">
+                    <option value="original">原有多樣風格</option>
+                    <option value="report">正式成績表</option>
+                </select>
+            </label>
             <div id="sections"></div>
             <div class="actions">
                 <button class="primary transition-colors" id="generate" type="button">✨ 一鍵生成 3 種不同風格評語</button>
@@ -98,8 +118,8 @@
         <section class="panel" aria-labelledby="results-title">
             <div class="results-heading">
                 <h2 class="panel-title" id="results-title">✨ 評語生成結果區</h2>
-                <p class="muted">「換個說法」使用上次生成的設定並覆蓋該卡修改；它會變換連接詞及句型，保留已分配的標籤用詞，以免三卡重複。更改設定或重新抽選標籤用詞，請重新生成。</p>
-                <p class="notice">目前使用本機句型組合，尚未連接 AI。學生資料不會由本工具傳送至 AI 服務；請老師檢閱及修改後使用。目標字數僅供參考，內容較少或選項較多時可能少於或超出目標。</p>
+                <p class="muted">切換模式後請重新生成。「換個說法」使用上次生成的設定，重新組合句型及措辭，並覆蓋該卡修改；更改設定請重新生成。</p>
+                <p class="notice">目前使用本機句型組合，尚未連接 AI。8 字版固定不使用姓名，須選擇性格或處事、學習表現及改進建議，並僅擷取重點；自訂補充請使用其他字數。其他字數為參考範圍，內容多寡可能影響長度；請檢閱後使用。</p>
             </div>
             <div id="results" aria-live="polite">
                 <div class="empty"><div style="font-size: 34px">📝</div><strong>每個孩子，都值得被好好描述</strong><p>完成左側設定後，點擊生成評語。</p></div>
@@ -113,7 +133,7 @@
     const data = {
         kindergarten: {
             label: "🧸 幼稚園",
-            personality: ["天真活潑", "笑容甜美", "充滿好奇心", "乖巧可愛", "容易適應", "心地善良", "熱情大方", "專注力佳", "情緒穩定", "想像力豐富"],
+            personality: ["天真活潑", "笑容甜美", "充滿好奇心", "乖巧可愛", "容易適應", "心地善良", "熱情大方", "專注力佳", "情緒穩定", "想像力豐富", "溫和有禮", "活潑好動", "安靜乖巧", "樂觀開朗", "純真率直", "細心觀察", "勇敢自信", "善解人意"],
             conduct: ["懂得分享", "自己收拾玩具", "喜歡幫老師忙", "遵守小規矩", "友愛同伴", "有禮貌", "排隊守秩序", "願意嘗試新事物", "會自己穿脫衣物"],
             learning: {
                 "語言故事": ["喜歡聽故事", "詞彙豐富", "勇於完整表達", "喜歡閱讀繪本", "發音清晰", "喜歡角色扮演", "能理解故事內容"],
@@ -122,14 +142,15 @@
                 "生活認知": ["有數理概念", "觀察力敏銳", "自理能力強", "愛探索新事物", "記憶力佳", "懂得分類配對", "專注力持久"]
             },
             improvement: {
-                "生活自理": ["進食速度較慢", "收拾玩具需提醒", "小手肌力量待加強", "午睡習慣待建立", "穿脫衣物需練習", "喝水如廁需提醒", "進食再專心一點"],
+                "生活自理": ["進食速度較慢", "收拾玩具需提醒", "小手肌力量待加強", "午睡習慣待建立", "穿脫衣物需練習", "喝水如廁需提醒"],
                 "社交情緒": ["較害羞不敢說話", "與同伴分享需引導", "情緒偶有波動", "適應新環境需時間", "排隊需多點耐心", "說話音量可再大聲點", "分離焦慮", "多主動與同伴玩耍"],
-                "課堂專注與紀律": ["聽故事或活動易分心", "集體活動較難安坐", "容易被周圍事物吸引", "聽指令需多點專注", "活動輪流時需提醒", "活動轉換時需提醒"]
+                "課堂專注與紀律": ["聽故事或活動易分心", "集體活動較難安坐", "容易被周圍事物吸引", "聽指令需多點專注", "活動輪流時需提醒", "活動轉換時需提醒"],
+                "學習與活動探索": ["語言表達待豐富", "小手肌與美勞需多練習", "唱遊律動可更投入", "認知與觀察力待培養", "繪本閱讀興趣待提升"]
             }
         },
         primary: {
             label: "🎒 小學",
-            personality: ["開朗樂觀", "文靜內向", "溫和有禮", "想像力豐富", "誠實守信", "活潑好動", "細心謹慎", "自信大方", "善解人意", "求知慾強", "細膩敏感", "獨立自主", "幽默風趣", "富有同理心", "好奇心強", "沉穩冷靜"],
+            personality: ["開朗樂觀", "文靜內向", "溫和有禮", "想像力豐富", "誠實守信", "活潑好動", "細心謹慎", "自信大方", "善解人意", "求知慾強", "細膩敏感", "獨立自主", "幽默風趣", "富有同理心", "好奇心強", "沉穩冷靜", "沉穩踏實", "熱情友善", "心思細膩", "好奇好問", "真誠坦率", "積極進取", "幽默開朗", "堅毅不屈"],
             conduct: ["樂於助人", "認真負責", "合群友善", "愛護公物", "守時守紀", "做事有條理", "積極參與活動", "尊重師長", "懂得照顧同學", "有團隊精神", "願意分享", "配合度高", "有領導力／能帶動氣氛", "懂得傾聽", "遇到挫折能調適", "遵守團體規範", "樂於接受挑戰"],
             generalLearning: ["學習動機強", "理解能力快", "舉一反三", "專注度佳", "表達清晰", "勇於發問"],
             learning: {
@@ -143,12 +164,13 @@
                 "學習習慣": ["計算或抄寫粗心", "字跡較潦草", "欠交或遲交功課", "缺乏複習習慣", "書包桌面待整理", "讀題不夠仔細"],
                 "學科與表達": ["課外閱讀量不足", "不敢舉手發言", "外語不敢開口說", "寫作內容較簡短", "回答問題不夠完整", "基礎單字需多背誦", "普通話不敢開口說"],
                 "性格與處事": ["做事較急躁", "遇到困難易放棄", "與同學溝通需多點耐心", "情緒管理待加強", "團體活動需更主動", "遵守約定需提醒"],
-                "課堂專注與紀律": ["上課容易分心走神", "愛玩文具或小動作多", "上課愛與同學講話", "未舉手容易插嘴發言", "易受周圍環境干擾", "聽講指示容易遺漏"]
+                "課堂專注與紀律": ["上課容易分心走神", "愛玩文具或小動作多", "上課愛與同學講話", "未舉手容易插嘴發言", "易受周圍環境干擾", "聽講指示容易遺漏"],
+                "各科學習提升": ["中文閱讀與寫作待加強", "字跡工整度有待提升", "英文聽說與單字需鞏固", "數學運算與審題需細心", "常識探索與提問可更主動", "術科與體能可多參與"]
             }
         },
         secondary: {
             label: "🎓 中學",
-            personality: ["沉著冷靜", "獨立思考", "陽光自信", "抗壓性佳", "待人真誠", "謙遜有禮", "思慮周全", "積極進取", "幽默風趣", "情感細膩"],
+            personality: ["沉著冷靜", "獨立思考", "陽光自信", "抗壓性佳", "待人真誠", "謙遜有禮", "思慮周全", "積極進取", "幽默風趣", "情感細膩", "穩重內斂", "豁達開朗", "求真務實", "敏銳洞察", "堅毅果敢", "溫文儒雅", "創意十足", "成熟自律"],
             conduct: ["處事有條理", "具領導才能", "善於溝通協調", "對班務有擔當", "自律自愛", "富有同理心", "執行力強", "尊重多元意見", "熱心服務同學", "抗挫能力強"],
             learning: {
                 "中國語文": ["文筆流暢具深度", "閱讀賞析強", "思辨議論清晰", "古詩文紮實", "修辭運用巧妙", "見解獨到深刻", "語言表達得體"],
@@ -161,7 +183,8 @@
             improvement: {
                 "學習策略": ["時間管理待加強", "缺乏課後溫習習慣", "讀書方法較死記硬背", "有明顯偏科現象", "筆記整理待加強", "解題速度需提升"],
                 "心態與執行": ["抗壓性與自信不足", "想法多但執行力弱", "過度緊張影響發揮", "需提升自主探究精神", "課堂參與度可再提高", "作息時間需規律", "過於追求完美而焦慮"],
-                "課堂專注與紀律": ["上課容易分心或發呆", "課堂愛私下交談", "易受雜務或電子產品分心", "聽講專注度待提升", "小組討論容易偏離主題", "課堂指示容易遺漏"]
+                "課堂專注與紀律": ["上課容易分心或發呆", "課堂愛私下交談", "易受雜務或電子產品分心", "聽講專注度待提升", "小組討論容易偏離主題", "課堂指示容易遺漏"],
+                "學科深度與突破": ["中國語文思辨與文筆待深化", "英國語文運用與詞彙需拓展", "數學邏輯推理與解題需加強", "科學探究與數據分析待提升", "人文學科脈絡整理需加強", "資訊科技與實作能力待提升"]
             }
         }
     };
@@ -200,6 +223,26 @@
         "富有同理心": ["懂得體會他人的感受", "展現同理心", "能關心並理解別人的心情"],
         "好奇心強": ["對事物抱有強烈好奇心", "展現旺盛的求知好奇", "樂於帶著好奇探索事物"],
         "沉穩冷靜": ["性格沉穩冷靜", "展現沉著穩定的態度", "面對事情能保持平靜"],
+        "安靜乖巧": ["性格安靜乖巧", "展現安靜而乖巧的一面", "平日表現文靜乖巧"],
+        "樂觀開朗": ["性格樂觀開朗", "展現開朗樂觀的態度", "以開朗的性格及樂觀的態度面對日常"],
+        "純真率直": ["性情純真率直", "展現純真而坦率的一面", "以純真坦率的方式表達想法"],
+        "細心觀察": ["能細心觀察周圍事物", "觀察時態度細心", "留意身邊事物的細節"],
+        "勇敢自信": ["勇敢而自信", "展現勇氣與自信", "能以自信的態度勇敢嘗試"],
+        "沉穩踏實": ["為人沉穩踏實", "展現穩定踏實的態度", "以沉穩認真的態度面對事情"],
+        "熱情友善": ["待人熱情友善", "以親切熱情的態度與人相處", "展現友善而熱情的一面"],
+        "心思細膩": ["心思細膩", "展現細緻的心思", "能細膩地感受與思考"],
+        "好奇好問": ["對事物好奇並樂於發問", "喜歡探索並提出問題", "抱有好奇心，遇到疑問願意請教"],
+        "真誠坦率": ["為人真誠坦率", "以真誠坦率的態度待人", "表達時誠懇而直接"],
+        "幽默開朗": ["性格幽默開朗", "展現開朗風趣的一面", "以開朗幽默的態度與人相處"],
+        "堅毅不屈": ["面對困難展現堅毅", "具備堅持不懈的精神", "遇到挑戰時不輕言放棄"],
+        "穩重內斂": ["性格穩重內斂", "展現沉穩內斂的特質", "以穩重而內斂的態度待人處事"],
+        "豁達開朗": ["為人豁達開朗", "展現開朗豁達的態度", "以開放明朗的心態面對事情"],
+        "求真務實": ["秉持求真務實的態度", "重視事實並腳踏實地", "以務實的方式探求真相"],
+        "敏銳洞察": ["具備敏銳的洞察力", "善於察覺事物的細節", "能敏銳地觀察及理解事物"],
+        "堅毅果敢": ["展現堅毅果敢的態度", "面對挑戰時堅定而果斷", "能以堅定果敢的精神應對困難"],
+        "溫文儒雅": ["為人溫文儒雅", "展現溫和文雅的氣質", "待人接物溫和而有風度"],
+        "創意十足": ["展現豐富的創意", "善於提出具創意的想法", "思考時能展現創新構思"],
+        "成熟自律": ["展現成熟自律的態度", "做事成熟且能自我約束", "能以成熟的態度要求自己"],
         "沉著冷靜": ["處事沉著冷靜", "展現沉穩冷靜的特質", "面對事情能保持沉著"],
         "獨立思考": ["善於獨立思考", "具備自主思考的能力", "能以自己的思路分析問題"],
         "陽光自信": ["性格陽光自信", "展現開朗自信的特質", "以自信而明朗的態度面對生活"],
@@ -384,7 +427,6 @@
         "午睡習慣待建立": ["鼓勵慢慢建立午睡習慣", "建議循序培養午間休息的規律", "期許在安心的陪伴下逐步適應午睡"],
         "穿脫衣物需練習": ["鼓勵多練習自己穿脫衣物", "建議循序培養穿脫衣服的自理能力", "期許在陪伴下慢慢練習穿衣和脫衣"],
         "喝水如廁需提醒": ["鼓勵逐步養成主動喝水和如廁的習慣", "建議練習留意喝水及如廁的需要", "期許在提醒和陪伴下，慢慢記得喝水與如廁"],
-        "進食再專心一點": ["鼓勵用餐時多一點專注", "建議進食時練習集中注意力", "期許吃飯時把注意力放在餐點上"],
         "較害羞不敢說話": ["鼓勵在課堂上勇敢用大聲、完整的句子分享想法，大家都很喜歡聽你說話喔", "建議在安心的環境中逐步練習表達", "期許慢慢鼓起勇氣，把心裡的想法說出來"],
         "與同伴分享需引導": ["學習與小朋友輪流玩耍和分享，能交到更多好朋友喔", "建議練習與同伴輪流及分享", "鼓勵在陪伴下與朋友一起分享玩具"],
         "分離焦慮": ["希望在老師和同學陪伴下，慢慢安心上學", "建議循序適應與家人短暫分離", "鼓勵按照自己的步伐熟悉入校時的分離"],
@@ -442,8 +484,266 @@
         "易受雜務或電子產品分心": ["期許在學習時段練習自律，減少雜務或電子產品的干擾", "建議上課時先整理無關事務及收好電子產品", "鼓勵將注意力放回課堂，逐步減少電子產品和雜務的分心"],
         "聽講專注度待提升": ["建議邊聽講邊記錄重點，幫助維持課堂專注", "鼓勵聽講時主動思考，逐步提升專注度", "期許透過整理課堂重點，加深聆聽和理解"],
         "小組討論容易偏離主題": ["鼓勵小組討論時留意共同的討論主題", "建議交流時適時回到討論重點", "期許在分享想法時兼顧小組的討論方向"],
-        "課堂指示容易遺漏": ["鼓勵仔細聆聽課堂指示並確認重點", "建議記下任務要求，減少遺漏", "期許在老師說明時留意步驟，必要時主動確認"]
+        "課堂指示容易遺漏": ["鼓勵仔細聆聽課堂指示並確認重點", "建議記下任務要求，減少遺漏", "期許在老師說明時留意步驟，必要時主動確認"],
+        "語言表達待豐富": ["鼓勵多聆聽故事，練習用完整句子說出想法", "建議透過故事活動豐富語言及完整表達", "期許在聽故事後嘗試說出自己的想法，慢慢豐富表達"],
+        "小手肌與美勞需多練習": ["鼓勵多參與畫畫和手工，讓小手更加靈巧", "建議透過美勞活動練習手部精細動作", "期許多嘗試塗鴉和手工，逐步鍛鍊小手肌肉"],
+        "唱遊律動可更投入": ["鼓勵更積極參與唱遊和律動活動", "建議在音樂和律動活動中多加投入", "期許跟著音樂一起唱遊和律動，享受參與的樂趣"],
+        "認知與觀察力待培養": ["鼓勵留心觀察身邊事物，從探索中認識新事物", "建議透過日常觀察與探索培養認知能力", "期許帶著好奇心仔細看看周圍，慢慢累積生活知識"],
+        "繪本閱讀興趣待提升": ["鼓勵多接觸喜愛的繪本，逐步培養閱讀興趣", "建議透過共讀繪本增加閱讀的樂趣", "期許與老師一起翻閱繪本，慢慢發現故事的趣味"],
+        "中文閱讀與寫作待加強": ["鼓勵多閱讀中文課外讀物，累積詞彙並練習寫作", "建議透過閱讀及寫作練習提升中文理解與表達", "期許從閱讀中認識更多詞語，並嘗試把想法寫下來"],
+        "字跡工整度有待提升": ["鼓勵放慢書寫速度，讓字跡更加工整", "建議書寫時留意筆畫及字體整潔", "期許一筆一畫寫得更仔細，逐步提升書寫工整度"],
+        "英文聽說與單字需鞏固": ["鼓勵多聽多說英語，並定期複習單字", "建議透過聆聽、口說及詞彙練習穩固英文基礎", "期許勇於開口說英語，並持續練習聆聽及基礎單字"],
+        "數學運算與審題需細心": ["鼓勵數學解題時仔細讀題並檢查運算", "建議留心數學題意，並覆核計算步驟", "期許先看清數學題目要求，完成後細心核對計算"],
+        "常識探索與提問可更主動": ["鼓勵多觀察生活中的常識，主動探索並提出問題", "建議關注日常事物，培養常識探究及發問的習慣", "期許在常識學習中多留意身邊現象，勇於提出疑問"],
+        "術科與體能可多參與": ["鼓勵多參與藝術及體能活動，探索不同興趣", "建議積極投入術科與體育活動", "期許嘗試不同的創作與運動活動，逐步建立參與信心"],
+        "中國語文思辨與文筆待深化": ["鼓勵多閱讀中國語文篇章，深化思辨並精進文筆", "建議透過閱讀賞析與寫作練習提升語文思辨及表達", "期許廣泛閱讀並練習論述，逐步加深思考與文字表達"],
+        "英國語文運用與詞彙需拓展": ["鼓勵持續累積英語詞彙，並練習讀寫及口語運用", "建議拓展英文詞彙並加強語文運用", "期許透過閱讀、寫作及交流豐富英語詞彙和表達"],
+        "數學邏輯推理與解題需加強": ["鼓勵多鑽研數學解題思路，逐步強化邏輯推理", "建議透過數學練習提升推理與解題能力", "期許嘗試分析不同解題方法，培養數學推理能力"],
+        "科學探究與數據分析待提升": ["鼓勵在科學探究中細心觀察，練習分析數據", "建議透過實驗及數據歸納提升科學探究能力", "期許留意實驗細節並整理數據，逐步培養實證思維"],
+        "人文學科脈絡整理需加強": ["鼓勵整理人文學科筆記，梳理知識脈絡", "建議歸納歷史及社會議題的發展脈絡", "期許運用筆記整理人文知識，從不同角度理解議題"],
+        "資訊科技與實作能力待提升": ["鼓勵多練習資訊科技操作，逐步提升實作能力", "建議透過資訊工具及實作練習鞏固技能", "期許將資訊科技知識應用於實際操作，累積實作經驗"]
     };
+    // Formal mode retains the existing observations but replaces informal variants.
+    const reportPhraseOverrides = {
+        "笑容甜美": ["笑容甜美親切", "展現親切的笑容", "常以親切的笑容待人"],
+        "心地善良": ["心地善良", "具有善良的品格", "展現善良的特質"],
+        "遵守小規矩": ["能遵守日常規範", "遵循班級規則", "在活動中遵守共同約定"],
+        "友愛同伴": ["友愛同伴", "與同伴友善相處", "能友善對待身邊的同伴"],
+        "懂得分享": ["懂得與人分享", "願意與同伴分享", "樂於與同伴分享"],
+        "自己收拾玩具": ["能自行收拾玩具", "會主動整理玩具", "遊戲後能整理玩具"],
+        "排隊守秩序": ["排隊時遵守秩序", "能有秩序地排隊", "在排隊活動中遵守秩序"],
+        "喜歡聽故事": ["喜歡聆聽故事", "對聆聽故事有興趣", "樂於參與故事活動"],
+        "勇於完整表達": ["勇於完整表達想法", "能大方而完整地表達", "願意清楚表達個人想法"],
+        "唱遊投入": ["投入唱遊活動", "積極參與唱遊", "參與唱遊活動時態度投入"],
+        "喜歡跳舞律動": ["喜歡跳舞與律動", "樂於參與舞蹈律動", "對音樂律動活動充滿興趣"],
+        "善解人意": ["善解人意", "善於理解他人的感受", "能體會他人的心情"],
+        "富有同理心": ["懂得體會他人的感受", "展現同理心", "能關心並理解他人的感受"],
+        "好奇心強": ["對事物抱有強烈好奇心", "展現旺盛的求知慾", "樂於探索各種事物"],
+        "愛護公物": ["懂得愛護公物", "能妥善使用公共物品", "珍惜並妥善使用公物"],
+        "願意分享": ["願意與他人分享", "樂於與同伴分享", "能與同伴分享資源"],
+        "懂得傾聽": ["懂得耐心傾聽他人", "能專心聆聽他人的想法", "願意聽取同伴的意見"],
+        "理解能力快": ["能快速理解學習內容", "展現良好的理解能力", "能迅速掌握新知"],
+        "表達清晰": ["能清楚表達想法", "表達清晰有條理", "能有條理地說明個人想法"],
+        "勇於發問": ["勇於提出問題", "遇到疑問時主動發問", "樂於提出疑問並尋求解答"],
+        "閱讀理解力強": ["閱讀理解能力出色", "展現良好的閱讀理解能力", "善於掌握文章內容"],
+        "閱讀語感不錯": ["英文閱讀語感良好", "閱讀英文時展現良好的語感", "在英文閱讀中展現良好的語感"],
+        "愛探索新事物": ["喜歡探索新事物", "對新事物展現探索興趣", "樂於發現並嘗試新事物"]
+    };
+    const reportPhrases = Object.fromEntries(Object.entries(phrases).map(([label, wordings]) => [
+        label, reportPhraseOverrides[label] || wordings
+    ]));
+    // Each entry is an actionable, constructive direction rather than a negative label.
+    const reportAdvice = {
+        "進食速度較慢": "逐步培養合適的用餐節奏",
+        "收拾玩具需提醒": "養成遊戲後主動整理玩具的習慣",
+        "小手肌力量待加強": "透過握筆及扣鈕扣等活動加強手部精細動作",
+        "午睡習慣待建立": "循序建立午間休息的習慣",
+        "穿脫衣物需練習": "多加練習自行穿脫衣物",
+        "喝水如廁需提醒": "逐步養成主動飲水及如廁的習慣",
+        "較害羞不敢說話": "在安心的環境中逐步練習表達想法",
+        "與同伴分享需引導": "練習與同伴輪流及分享",
+        "情緒偶有波動": "學習辨識及表達情緒，並適時尋求協助",
+        "適應新環境需時間": "在適當陪伴下逐步適應新環境",
+        "排隊需多點耐心": "在排隊時練習耐心等待",
+        "說話音量可再大聲點": "練習以適當音量清楚表達",
+        "分離焦慮": "在陪伴下逐步適應與家人短暫分離",
+        "多主動與同伴玩耍": "主動邀請同伴參與遊戲",
+        "聽故事或活動易分心": "在聆聽故事及參與活動時提升專注力",
+        "集體活動較難安坐": "在需要安坐的集體活動中逐步練習保持安坐",
+        "容易被周圍事物吸引": "在活動期間減少周圍事物的干擾",
+        "聽指令需多點專注": "專心聆聽及理解活動指示",
+        "活動輪流時需提醒": "在活動中練習輪流參與及耐心等待",
+        "活動轉換時需提醒": "留意活動轉換提示並逐步適應轉換",
+        "計算或抄寫粗心": "養成完成計算或抄寫後細心覆核的習慣",
+        "字跡較潦草": "放慢書寫速度，使字跡更為工整",
+        "欠交或遲交功課": "妥善安排課後時間，按時完成及繳交功課",
+        "缺乏複習習慣": "安排固定時間複習所學",
+        "書包桌面待整理": "養成整理書包及學習用品的習慣",
+        "讀題不夠仔細": "作答前仔細閱讀題目要求",
+        "課外閱讀量不足": "增加課外閱讀，拓展閱讀經驗",
+        "不敢舉手發言": "逐步建立信心，主動舉手發表意見",
+        "外語不敢開口說": "多以外語朗讀及進行口語交流",
+        "普通話不敢開口說": "多以普通話朗讀及進行口語交流",
+        "寫作內容較簡短": "在寫作時補充細節，豐富文章內容",
+        "回答問題不夠完整": "練習以完整句子回應問題",
+        "基礎單字需多背誦": "定期記憶及複習基礎單字",
+        "做事較急躁": "處事時放慢步調並保持耐心",
+        "遇到困難易放棄": "面對困難時保持耐心並持續嘗試",
+        "與同學溝通需多點耐心": "與同學溝通時耐心聆聽",
+        "情緒管理待加強": "學習辨識及適當調節情緒",
+        "團體活動需更主動": "更主動地參與團體活動",
+        "遵守約定需提醒": "留意並實踐共同約定",
+        "上課容易分心走神": "在課堂上專心聽講並留意教學內容",
+        "愛玩文具或小動作多": "聽講時妥善收好文具並減少不必要的小動作",
+        "上課愛與同學講話": "在聽講時減少交談，並於適當時間與同學交流",
+        "未舉手容易插嘴發言": "養成先舉手並等待發言的課堂習慣",
+        "易受周圍環境干擾": "練習排除環境干擾，保持課堂專注",
+        "聽講指示容易遺漏": "仔細聆聽課堂指示並確認任務步驟",
+        "時間管理待加強": "妥善規劃時間及學習進度",
+        "缺乏課後溫習習慣": "養成課後整理筆記及定期溫習的習慣",
+        "讀書方法較死記硬背": "注重理解知識脈絡，嘗試靈活運用所學",
+        "有明顯偏科現象": "兼顧各科學習，逐步補強較弱科目",
+        "筆記整理待加強": "養成歸納重點及整理筆記的習慣",
+        "解題速度需提升": "在確保準確的前提下，透過練習提升解題效率",
+        "抗壓性與自信不足": "逐步建立自信並學習調適壓力",
+        "想法多但執行力弱": "將構思分解為具體步驟並持續實踐",
+        "過度緊張影響發揮": "學習調節緊張情緒，以較穩定的心態面對挑戰",
+        "需提升自主探究精神": "培養主動探索問題及尋求答案的習慣",
+        "課堂參與度可再提高": "更積極參與課堂討論及互動",
+        "作息時間需規律": "妥善安排休息，培養規律的作息",
+        "過於追求完美而焦慮": "適度調整對完美的期待，並學習放鬆及調節情緒",
+        "上課容易分心或發呆": "在課堂上保持專注並跟隨教學思考",
+        "課堂愛私下交談": "聽講時減少私下交談，並於適當時機參與討論",
+        "易受雜務或電子產品分心": "學習時排除雜務及電子產品的干擾",
+        "聽講專注度待提升": "透過記錄重點及主動思考提升聽講專注度",
+        "小組討論容易偏離主題": "在小組交流時留意並緊扣討論主題",
+        "課堂指示容易遺漏": "仔細聆聽課堂指示，並確認任務要求",
+        "語言表達待豐富": "多聆聽故事並嘗試以完整句子表達所想，逐步豐富語言能力",
+        "小手肌與美勞需多練習": "多參與塗鴉及手工活動，鍛鍊小手肌肉的靈巧度",
+        "唱遊律動可更投入": "更積極參與音樂律動及唱遊活動，享受群體學習的樂趣",
+        "認知與觀察力待培養": "對周圍事物保持好奇並細心觀察，從日常探索中累積新知",
+        "繪本閱讀興趣待提升": "透過共讀及選閱繪本，逐步培養閱讀興趣",
+        "中文閱讀與寫作待加強": "多閱讀課外讀物以累積詞彙，提升中文閱讀理解與寫作表達能力",
+        "字跡工整度有待提升": "書寫習作時放慢節奏，力求字跡端正工整",
+        "英文聽說與單字需鞏固": "多練習英文聆聽及口語表達，並定期複習基礎詞彙",
+        "數學運算與審題需細心": "在數學解題時仔細審題並覆核運算步驟",
+        "常識探索與提問可更主動": "多留意日常生活中的常識，培養主動探究與發問的習慣",
+        "術科與體能可多參與": "積極參與術科及體能活動，探索多元興趣",
+        "中國語文思辨與文筆待深化": "多涉獵中國語文篇章，深化閱讀賞析與思辨，並精進文筆",
+        "英國語文運用與詞彙需拓展": "持續拓展英語詞彙並加強語文運用，提升讀寫及口語表達能力",
+        "數學邏輯推理與解題需加強": "在數學科多加鑽研解題思路，強化邏輯推理與解題能力",
+        "科學探究與數據分析待提升": "在科學探究中注重實驗細節及數據歸納，培養實證思維",
+        "人文學科脈絡整理需加強": "善用筆記梳理人文學科知識脈絡，培養多角度分析議題的能力",
+        "資訊科技與實作能力待提升": "多運用資訊科技工具進行實作，鞏固操作及應用能力"
+    };
+    const shortAdvice = {
+        "進食速度較慢": "改善用餐節奏", "收拾玩具需提醒": "收拾玩具", "小手肌力量待加強": "練習手部動作",
+        "午睡習慣待建立": "養成午睡習慣", "穿脫衣物需練習": "練習穿脫衣物", "喝水如廁需提醒": "主動飲水如廁",
+        "較害羞不敢說話": "勇於表達", "與同伴分享需引導": "練習分享",
+        "情緒偶有波動": "表達情緒", "適應新環境需時間": "適應新環境", "排隊需多點耐心": "耐心排隊",
+        "說話音量可再大聲點": "提高說話音量", "分離焦慮": "適應短暫分離", "多主動與同伴玩耍": "主動與同伴遊戲",
+        "聽故事或活動易分心": "專注活動", "集體活動較難安坐": "練習安坐", "容易被周圍事物吸引": "專注活動",
+        "聽指令需多點專注": "專心聽指令", "活動輪流時需提醒": "輪流參與", "活動轉換時需提醒": "留意活動轉換",
+        "計算或抄寫粗心": "細心覆核", "字跡較潦草": "端正書寫", "欠交或遲交功課": "準時交功課",
+        "缺乏複習習慣": "定期複習", "書包桌面待整理": "整理書包桌面", "讀題不夠仔細": "細心讀題",
+        "課外閱讀量不足": "多作課外閱讀", "不敢舉手發言": "舉手發言", "外語不敢開口說": "開口說外語",
+        "普通話不敢開口說": "多說普通話", "寫作內容較簡短": "豐富寫作內容", "回答問題不夠完整": "完整回答問題",
+        "基礎單字需多背誦": "複習基礎單字", "做事較急躁": "耐心處事", "遇到困難易放棄": "堅持嘗試",
+        "與同學溝通需多點耐心": "耐心溝通", "情緒管理待加強": "調節情緒", "團體活動需更主動": "多參加集體活動",
+        "遵守約定需提醒": "遵守約定", "上課容易分心走神": "專心聽課", "愛玩文具或小動作多": "減少課堂小動作",
+        "上課愛與同學講話": "減少課堂交談", "未舉手容易插嘴發言": "舉手發言", "易受周圍環境干擾": "排除環境干擾",
+        "聽講指示容易遺漏": "留意課堂指示", "時間管理待加強": "規劃時間", "缺乏課後溫習習慣": "課後溫習",
+        "讀書方法較死記硬背": "理解並運用所學", "有明顯偏科現象": "兼顧各科", "筆記整理待加強": "整理筆記",
+        "解題速度需提升": "提升解題效率", "抗壓性與自信不足": "增強抗壓與自信", "想法多但執行力弱": "實踐構思",
+        "過度緊張影響發揮": "調適緊張情緒", "需提升自主探究精神": "自主探究", "課堂參與度可再提高": "參與課堂討論",
+        "作息時間需規律": "規律作息", "過於追求完美而焦慮": "放寬完美的要求", "上課容易分心或發呆": "專心聽課",
+        "課堂愛私下交談": "減少課堂交談", "易受雜務或電子產品分心": "減少電子干擾",
+        "聽講專注度待提升": "記錄聽講重點", "小組討論容易偏離主題": "緊扣討論主題", "課堂指示容易遺漏": "留意課堂指示",
+        "語言表達待豐富": "豐富語言表達", "小手肌與美勞需多練習": "多練習美勞與手部動作",
+        "唱遊律動可更投入": "投入唱遊律動", "認知與觀察力待培養": "培養認知與觀察力", "繪本閱讀興趣待提升": "多閱讀繪本",
+        "中文閱讀與寫作待加強": "加強中文閱讀與寫作", "字跡工整度有待提升": "端正書寫",
+        "英文聽說與單字需鞏固": "練習英文聽說與單字", "數學運算與審題需細心": "細心審題及覆核數學運算",
+        "常識探索與提問可更主動": "主動探索常識並提問", "術科與體能可多參與": "多參與術科及體能活動",
+        "中國語文思辨與文筆待深化": "深化中國語文思辨與文筆", "英國語文運用與詞彙需拓展": "拓展英語詞彙及運用",
+        "數學邏輯推理與解題需加強": "加強數學推理與解題", "科學探究與數據分析待提升": "加強科學探究與數據分析",
+        "人文學科脈絡整理需加強": "整理人文學科脈絡", "資訊科技與實作能力待提升": "練習資訊科技與實作"
+    };
+    const fourWordOverrides = {
+        "充滿好奇心": "好奇心強", "想像力豐富": "想像豐富", "富有同理心": "善解人意",
+        "自己收拾玩具": "自理玩具", "喜歡幫老師忙": "樂助師長", "遵守小規矩": "遵守常規",
+        "有禮貌": "待人有禮", "排隊守秩序": "排隊守序", "願意嘗試新事物": "樂於嘗新",
+        "會自己穿脫衣物": "自行穿衣", "做事有條理": "做事有序", "積極參與活動": "積極參與",
+        "懂得照顧同學": "關愛同學", "有團隊精神": "重視合作", "有領導力／能帶動氣氛": "善於領導",
+        "遇到挫折能調適": "善於調適", "遵守團體規範": "遵守規範", "樂於接受挑戰": "樂迎挑戰",
+        "處事有條理": "處事有序", "具領導才能": "具領導力", "善於溝通協調": "善於協調",
+        "對班務有擔當": "班務盡責", "尊重多元意見": "尊重多元", "熱心服務同學": "熱心服務",
+        "抗挫能力強": "抗挫力佳",
+        "喜歡聽故事": "喜聽故事", "勇於完整表達": "完整表達", "喜歡閱讀繪本": "喜閱繪本",
+        "喜歡角色扮演": "喜愛扮演", "能理解故事內容": "理解故事", "大肌肉協調佳": "肢體協調",
+        "積極參與遊戲": "投入遊戲", "喜歡跳舞律動": "喜愛律動", "遵守遊戲規則": "遵守規則",
+        "畫畫色彩豐富": "畫作多彩", "剪貼技巧純熟": "剪貼熟練", "作品充滿童趣": "童趣盎然",
+        "有數理概念": "初具數感", "觀察力敏銳": "觀察敏銳", "自理能力強": "自理力佳",
+        "愛探索新事物": "樂於探索", "懂得分類配對": "善於分類", "專注力持久": "專注持久",
+        "字跡端正秀麗": "字跡端秀", "閱讀理解力強": "善解文章", "口語表達流暢": "口語流暢",
+        "寫作具創意": "寫作創新", "詞彙運用豐富": "詞彙豐富", "喜歡課外閱讀": "喜愛閱讀",
+        "朗讀有感情": "朗讀有情", "句子通順優美": "文句優美", "發音標準自然": "發音自然",
+        "敢於開口說英語": "勇說英語", "單字拼寫紮實": "拼寫紮實", "課堂互動積極": "互動積極",
+        "聽力理解敏銳": "聽力敏銳", "文法基礎穩固": "文法穩固", "喜歡唱英文歌": "喜唱英歌",
+        "閱讀語感不錯": "語感良好", "邏輯思維敏捷": "邏輯敏捷", "計算準確度高": "計算準確",
+        "解題步驟工整": "解題工整", "喜歡挑戰難題": "樂挑難題", "應用題分析佳": "善析題意",
+        "對自然好奇": "好奇自然", "動手實驗能力強": "實驗熟練", "善於觀察提問": "觀察善問",
+        "關心生活環保": "關心環保", "喜歡探究原理": "樂究原理", "資料搜集認真": "搜集認真",
+        "能連結生活經驗": "聯繫生活", "富有藝術美感": "富有美感", "音感節奏佳": "節奏感佳",
+        "運動協調好": "運動協調", "數位操作靈活": "數位靈活", "繪畫創意十足": "繪畫創新",
+        "具運動家精神": "重視體德", "團隊合作默契佳": "默契良好", "實作與動手能力強": "擅長實作",
+        "學習動機強": "學習積極", "理解能力快": "理解敏捷", "文筆流暢具深度": "文筆深厚",
+        "閱讀賞析強": "善於賞析", "思辨議論清晰": "思辨清晰", "古詩文紮實": "古文紮實",
+        "修辭運用巧妙": "修辭巧妙", "見解獨到深刻": "見解深刻", "語言表達得體": "表達得體",
+        "英文寫作嚴謹": "英文嚴謹", "詞彙量豐富": "詞彙豐富", "口語溝通自信": "口語自信",
+        "聽讀理解精準": "聽讀準確", "文法結構清晰": "文法清晰", "能流暢進行英語簡報": "簡報流暢",
+        "邏輯推理嚴密": "推理嚴密", "空間抽象思維強": "空間敏銳", "能舉一反三": "舉一反三",
+        "解題具毅力": "解題有恆", "運算精準快速": "運算精準", "數據分析能力強": "善析數據",
+        "推導過程嚴謹": "推導嚴謹", "科學探究精神強": "樂於探究", "實驗操作嚴謹": "實驗嚴謹",
+        "善於分析數據": "善析數據", "理論結合生活": "學用結合", "觀察記錄細微": "觀察細緻",
+        "具備科學實證思維": "重視實證", "脈絡梳理清晰": "脈絡清晰", "關心時事議題": "關心時事",
+        "具批判性思維": "批判思考", "資料整理佳": "善整資料", "具備全球視野": "具國際觀",
+        "能多角度分析問題": "多元分析", "程式邏輯佳": "邏輯清晰", "富有創作設計感": "富設計感",
+        "具團隊運動家精神": "團隊精神", "影音製作能力強": "擅製影音", "藝術表現力豐富": "擅於藝術",
+        "音樂表現力佳": "擅長音樂"
+    };
+    const fourWordAdvice = {
+        "進食速度較慢": "調整食速", "收拾玩具需提醒": "宜勤收拾", "小手肌力量待加強": "宜練手肌",
+        "午睡習慣待建立": "規律午睡", "穿脫衣物需練習": "練習穿衣", "喝水如廁需提醒": "宜勤飲水",
+        "較害羞不敢說話": "望多表達", "與同伴分享需引導": "宜學分享",
+        "情緒偶有波動": "宜述心情", "適應新環境需時間": "逐步適應", "排隊需多點耐心": "耐心等候",
+        "說話音量可再大聲點": "提高音量", "分離焦慮": "安心上學", "多主動與同伴玩耍": "主動交友",
+        "聽故事或活動易分心": "宜加專注", "集體活動較難安坐": "宜練安坐", "容易被周圍事物吸引": "宜加專注",
+        "聽指令需多點專注": "專心聆聽", "活動輪流時需提醒": "耐心輪流", "活動轉換時需提醒": "留意轉換",
+        "計算或抄寫粗心": "宜勤覆核", "字跡較潦草": "宜更工整", "欠交或遲交功課": "按時交件",
+        "缺乏複習習慣": "宜勤複習", "書包桌面待整理": "宜勤整理", "讀題不夠仔細": "宜細讀題",
+        "課外閱讀量不足": "宜多閱讀", "不敢舉手發言": "望多發言", "外語不敢開口說": "勇說外語",
+        "普通話不敢開口說": "敢說國語", "寫作內容較簡短": "宜添細節", "回答問題不夠完整": "完整作答",
+        "基礎單字需多背誦": "宜勤記字", "做事較急躁": "宜更耐心", "遇到困難易放棄": "望多堅持",
+        "與同學溝通需多點耐心": "宜耐心聽", "情緒管理待加強": "宜調情緒", "團體活動需更主動": "望多參與",
+        "遵守約定需提醒": "宜守約定", "上課容易分心走神": "宜加專注", "愛玩文具或小動作多": "專心聽講",
+        "上課愛與同學講話": "專心聽講", "未舉手容易插嘴發言": "舉手發言", "易受周圍環境干擾": "宜加專注",
+        "聽講指示容易遺漏": "專心聆聽", "時間管理待加強": "善用時間", "缺乏課後溫習習慣": "宜勤溫習",
+        "讀書方法較死記硬背": "宜多理解", "有明顯偏科現象": "望更均衡", "筆記整理待加強": "宜勤整理",
+        "解題速度需提升": "宜提效率", "抗壓性與自信不足": "望增自信", "想法多但執行力弱": "望多實踐",
+        "過度緊張影響發揮": "調適心情", "需提升自主探究精神": "望多探究", "課堂參與度可再提高": "望多參與",
+        "作息時間需規律": "規律作息", "過於追求完美而焦慮": "適度放鬆", "上課容易分心或發呆": "宜加專注",
+        "課堂愛私下交談": "專心聽講", "易受雜務或電子產品分心": "宜加專注",
+        "聽講專注度待提升": "勤記重點", "小組討論容易偏離主題": "緊扣主題", "課堂指示容易遺漏": "專心聆聽",
+        "語言表達待豐富": "豐富表達", "小手肌與美勞需多練習": "勤練手作",
+        "唱遊律動可更投入": "投入唱遊", "認知與觀察力待培養": "多加觀察", "繪本閱讀興趣待提升": "多讀繪本",
+        "中文閱讀與寫作待加強": "勤練讀寫", "字跡工整度有待提升": "宜更工整",
+        "英文聽說與單字需鞏固": "勤練英語", "數學運算與審題需細心": "細審細算",
+        "常識探索與提問可更主動": "多問多探", "術科與體能可多參與": "多元參與",
+        "中國語文思辨與文筆待深化": "深思精寫", "英國語文運用與詞彙需拓展": "勤練英語",
+        "數學邏輯推理與解題需加強": "勤練推理", "科學探究與數據分析待提升": "勤於探究",
+        "人文學科脈絡整理需加強": "梳理脈絡", "資訊科技與實作能力待提升": "勤練實作"
+    };
+    const fourWordSynonyms = {
+        "開朗樂觀": ["開朗樂觀", "樂觀開朗"],
+        "天真活潑": ["天真活潑", "活潑天真"],
+        "溫和有禮": ["溫和有禮", "待人有禮"],
+        "認真負責": ["認真負責", "處事盡責"],
+        "樂於助人": ["樂於助人", "樂善助人"],
+        "沉著冷靜": ["沉著冷靜", "沉穩冷靜"],
+        "想像豐富": ["想像豐富", "富於想像"],
+        "邏輯敏捷": ["邏輯敏捷", "思維敏捷"],
+        "計算準確": ["計算準確", "運算精準"],
+        "推理嚴密": ["推理嚴密", "邏輯嚴密"],
+        "宜加專注": ["宜加專注", "望更專注", "期能專心"],
+        "宜勤覆核": ["宜勤覆核", "望更細心"],
+        "宜勤複習": ["宜勤複習", "望勤溫習"],
+        "宜勤溫習": ["宜勤溫習", "望勤溫習"],
+        "望多發言": ["望多發言", "宜多發言"],
+        "善用時間": ["善用時間", "妥善規劃"],
+        "宜更耐心": ["宜更耐心", "望多耐心"]
+    };
+    const fourWord = label => fourWordOverrides[label] || (/^[\u3400-\u9fff]{4}$/.test(label) ? label : "");
+    const fourVariants = word => fourWordSynonyms[word] || [word];
     const sections = [
         { key: "personality", title: "性格特質", hint: "孩子給人的獨特印象" },
         { key: "conduct", title: "處事與群體表現", hint: "與人相處和日常表現" },
@@ -454,6 +754,11 @@
         { title: "版本 A：溫暖鼓勵風", description: "柔和親切，陪伴成長" },
         { title: "版本 B：客觀俐落風", description: "簡潔清晰，適合成績單" },
         { title: "版本 C：生動形象風", description: "富有畫面感，記錄亮點" }
+    ];
+    const reportVersions = [
+        { title: "版本 A：端莊嘉許型", description: "溫和肯定，端莊流暢" },
+        { title: "版本 B：精煉客觀型", description: "用詞精準，條理分明" },
+        { title: "版本 C：沉穩勉勵型", description: "著眼成長，穩健勉勵" }
     ];
     const makeState = () => ({ personality: [], conduct: [], learning: [], improvement: [], custom: {}, category: {} });
     const states = Object.fromEntries(Object.keys(data).map(key => [key, makeState()]));
@@ -595,7 +900,202 @@
             section.key, state[section.key].map(() => shuffleIndexes())
         ]));
     }
+    function shortLength(text) {
+        return Array.from(text.replace(/\s/g, "")).length;
+    }
+    function makeFourOptions(state) {
+        const choose = list => list[Math.floor(Math.random() * list.length)];
+        const strength = choose([...state.personality, ...state.conduct]);
+        const learning = choose(state.learning);
+        const improvement = choose(state.improvement);
+        const strengthWords = fourVariants(fourWord(strength.text));
+        const learningWords = fourVariants(fourWord(learning.text));
+        const adviceWords = fourVariants(fourWordAdvice[improvement.text]);
+        const combine = (first, second) => first.flatMap(a => second.map(b => a + "，" + b));
+        const candidates = [
+            combine(strengthWords, learningWords),
+            combine(learningWords, ["值得肯定", "表現可嘉", "值得嘉許"]),
+            combine(strengthWords, adviceWords)
+        ].map(items => {
+            const shuffled = [...new Set(items)];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        });
+        return {
+            candidates,
+            labels: [strength.text, learning.category + "：" + learning.text, improvement.text]
+        };
+    }
+    function makePhraseComment(snapshot, version, revision, choices, offsets) {
+        const state = snapshot.state;
+        const pick = (items, key) => items[(offsets[key] + revision + version) % items.length];
+        const words = key => state[key].map(item => pick(fourVariants(fourWord(item.text)), "connector"));
+        const personality = words("personality");
+        const conduct = words("conduct");
+        const groups = new Map();
+        state.learning.forEach(item => {
+            if (!groups.has(item.category)) groups.set(item.category, []);
+            groups.get(item.category).push(pick(fourVariants(fourWord(item.text)), "connector"));
+        });
+        const learning = Array.from(groups, ([subject, items]) => subject + "方面" + items.join("、"));
+        const improvement = state.improvement.map(item => shortAdvice[item.text]);
+        if (state.custom.personality) personality.push(state.custom.personality);
+        if (state.custom.conduct) conduct.push(state.custom.conduct);
+        if (state.custom.learning) learning.push(state.custom.learning);
+        if (state.custom.improvement) improvement.push(state.custom.improvement);
+        const parts = [];
+        const first = personality.concat(conduct);
+        if (first.length) parts.push(first.join("，"));
+        if (learning.length) {
+            const opening = snapshot.nameStyle === "start" && !parts.length
+                ? "在學習中，" : pick(["", "學習上，", "課堂中，", "學習方面，", "在學習中，", "課業上，"], "learning");
+            parts.push(opening + learning.join("；"));
+        }
+        if (improvement.length) {
+            const opening = snapshot.nameStyle === "start" && !parts.length
+                ? "宜" : pick(["期許", "建議", "盼能", "宜", "期望能", "鼓勵"], "improvement");
+            parts.push(opening + improvement.join("，並"));
+        }
+        const name = snapshot.mode === "report" ? "" : snapshot.name;
+        return parts.length ? name + (name && !first.length && !learning.length ? "，" : "") + parts.join("。") + "。" : "";
+    }
+    function makeReportCandidate(snapshot, version, revision, choices, offsets, compactMask = 0) {
+        const state = snapshot.state;
+        const pick = (options, key) => options[(offsets[key] + revision) % options.length];
+        const connectors = [
+            ["，並", "，亦", "，同時"],
+            ["，並", "，亦", "，且"],
+            ["，並", "，同時", "，亦"]
+        ][version];
+        const join = items => items.map((item, index) => index ? pick(connectors, "connector") + item : item).join("");
+        const bits = { personality: 1, conduct: 2, learning: 4 };
+        const selected = key => state[key].map((item, index) => {
+            const wordings = compactMask & bits[key] ? fourVariants(fourWord(item.text)) : reportPhrases[item.text];
+            return wordings[choices[key][index][version] % wordings.length];
+        });
+        const personality = selected("personality");
+        const conduct = selected("conduct");
+        const learningGroups = new Map();
+        selected("learning").forEach((text, index) => {
+            const category = state.learning[index].category;
+            if (!learningGroups.has(category)) learningGroups.set(category, []);
+            learningGroups.get(category).push(text);
+        });
+        const categoryNames = {
+            "常識/科學": "常識及科學",
+            "術科(音/美/體/資)": "術科（音樂、美術、體育及資訊）",
+            "科學(物/化/生)": "科學（物理、化學及生物）",
+            "人文(史/地/公)": "人文（歷史、地理及公民）"
+        };
+        const learning = Array.from(learningGroups, ([category, items]) =>
+            `${categoryNames[category] || category}方面${join(items)}`
+        );
+        const improvement = state.improvement.map(item => compactMask & 8 ? shortAdvice[item.text] : reportAdvice[item.text]);
+        if (state.custom.personality) personality.push(state.custom.personality);
+        if (state.custom.conduct) conduct.push(state.custom.conduct);
+        if (state.custom.learning) learning.push(state.custom.learning);
+        const parts = [];
+        const add = text => parts.push(text + "。");
+        if (personality.length) {
+            const opening = snapshot.nameStyle === "start" ? "" : pick(["", "從日常表現看，", "平日可見，", "在日常生活中，", "於校園生活中，", "日常觀察可見，"], "personality");
+            add(opening + join(personality));
+        }
+        if (conduct.length) {
+            const openings = [
+                ["在日常相處中，", "在班級生活中，", "平日待人處事時，", "在群體相處中，", "日常生活中，", "在班級活動中，"],
+                ["日常表現方面，", "在群體生活中，", "待人處事上，", "班級生活中，", "日常相處時，", "在團體中，"],
+                ["在待人處事方面，", "在日常生活中，", "在群體生活裡，", "平日相處時，", "在班級生活中，", "於日常活動中，"]
+            ][version];
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "在日常相處中，" : pick(openings, "conduct");
+            add(opening + join(conduct));
+        }
+        if (learning.length) {
+            const openings = snapshot.grade === "kindergarten"
+                ? [["參與學習活動時，", "參與各項活動時，", "在課堂活動中，", "於學習活動中，", "在各項活動裡，", "在日常學習中，"], ["學習活動中，", "課堂活動中，", "參與活動時，", "學習時，", "活動中，", "在課堂上，"], ["在學習活動中，", "在各項活動中，", "參與課堂活動時，", "於各項學習中，", "在日常活動裡，", "在課堂學習中，"]][version]
+                : [["在學習上，", "各科學習中，", "在課業學習中，", "於各科學習時，", "在課堂學習上，", "學習過程中，"], ["學業上，", "課堂學習中，", "課業上，", "各科學習中，", "課堂上，", "在學習中，"], ["在學習上，", "在各科學習中，", "課業學習時，", "在學習過程中，", "於課堂學習中，", "在各科課業上，"]][version];
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "在學習上，" : pick(openings, "learning");
+            add(opening + learning.join("；"));
+        }
+        let hasEncouragingEnding = false;
+        if (improvement.length) {
+            const openings = [
+                ["期許能進一步", "期許日後能", "期盼在往後能", "期望能逐步", "期許在日常中能", "盼能繼續"],
+                ["宜", "建議", "期許", "盼能", "望能", "可進一步"],
+                ["若能", "期望日後能", "若能進一步", "期盼今後能", "期許持續", "望能逐步"]
+            ][version];
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "宜" : pick(openings, "improvement");
+            const ending = version === 2 && opening.startsWith("若能") ? "，將有助於持續進步" : "";
+            hasEncouragingEnding = Boolean(ending);
+            add(opening + improvement.join("，並") + ending);
+        }
+        if (state.custom.improvement) {
+            add(snapshot.nameStyle === "start" && !parts.length
+                ? "在「" + state.custom.improvement + "」方面可循序努力"
+                : "其他改善方向為「" + state.custom.improvement + "」，期許循序努力");
+        }
+        const endings = [
+            ["期許持續穩步成長。", "願繼續發揮所長。", "期許在學習中持續進步。", "盼能在往後穩步成長。", "願繼續展現個人所長。", "期待持續精進與成長。"],
+            ["期望持續進步。", "期許穩步成長。", "盼持續精進。", "願繼續努力。", "期許繼續進步。", "期待穩步成長。"],
+            ["願持續精進，穩步成長。", "相信持續努力有助於進步。", "期盼在成長中不斷精進。", "願於未來持續發揮所長。", "期待日後穩健踏實地成長。", "願在日後的學習中持續進步。"]
+        ][version];
+        if (!hasEncouragingEnding) parts.push(pick(endings, "ending"));
+        return parts.join("");
+    }
+    function chooseRangeCandidate(snapshot, version, revision, choices, offsets, build) {
+        const withName = text => snapshot.namePrefix
+            ? snapshot.namePrefix + (text || "展現這份特質。")
+            : text;
+        const range = typeof snapshot.target === "string" && snapshot.target.match(/^(\d+)-(\d+)$/);
+        if (!range) return withName(build(snapshot, version, revision, choices, offsets));
+        const min = Number(range[1]);
+        const max = Number(range[2]);
+        const canCompact = build === makeReportCandidate && sections.every(section => snapshot.state[section.key].every(item =>
+            section.key === "improvement" ? Boolean(shortAdvice[item.text]) : Boolean(fourWord(item.text))
+        ));
+        const masks = canCompact ? Array.from({ length: 16 }, (_, index) => index) : [0];
+        const candidates = [...new Set([
+            ...masks.flatMap(mask => Array.from({ length: 12 }, (_, index) =>
+                withName(build(snapshot, version, index, choices, offsets, mask))
+            )),
+            ...(canCompact ? Array.from({ length: 12 }, (_, index) =>
+                withName(makePhraseComment(snapshot, version, index, choices, offsets))
+            ) : [])
+        ])];
+        const distance = text => Math.max(min - shortLength(text), shortLength(text) - max, 0);
+        candidates.sort((a, b) => distance(a) - distance(b));
+        return candidates[revision % candidates.length];
+    }
+    function makeReportComment(snapshot, version, revision, choices, offsets) {
+        return chooseRangeCandidate(snapshot, version, revision, choices, offsets, makeReportCandidate);
+    }
     function makeComment(snapshot, version, revision, choices, offsets) {
+        if (snapshot.target === "four") {
+            const candidates = snapshot.four.candidates[version];
+            return candidates[revision % candidates.length];
+        }
+        if (snapshot.nameStyle) {
+            let namePrefix = "";
+            if (snapshot.nameStyle === "start") namePrefix = snapshot.name;
+            if (snapshot.nameStyle === "context") {
+                const personality = snapshot.state.personality[0];
+                namePrefix = personality
+                    ? personality.text + "的" + snapshot.name + "，"
+                    : "在師長眼中，" + snapshot.name + "，";
+                if (personality) {
+                    snapshot = { ...snapshot, state: { ...snapshot.state, personality: snapshot.state.personality.slice(1) } };
+                    choices = { ...choices, personality: choices.personality.slice(1) };
+                }
+            }
+            snapshot = { ...snapshot, name: "", namePrefix };
+        }
+        if (snapshot.target === "25-35") return chooseRangeCandidate(snapshot, version, revision, choices, offsets, makePhraseComment);
+        if (snapshot.mode === "report") return makeReportComment(snapshot, version, revision, choices, offsets);
+        return chooseRangeCandidate(snapshot, version, revision, choices, offsets, makeOriginalComment);
+    }
+    function makeOriginalComment(snapshot, version, revision, choices, offsets) {
         const state = snapshot.state;
         const pick = (key, step = 0) => {
             const pool = snapshot.grade === "kindergarten" && kindergartenPools[key] ? kindergartenPools[key] : synonymPools[key];
@@ -631,20 +1131,42 @@
             ["，為成長的畫卷添上獨特的色彩。", "，描繪出與人相處的樣貌。", "，為學習旅程留下亮點。"]
         ])[version];
         if (personality.length) parts.push(snapshot.name + connect(personality, "connector") + endings[0]);
-        if (conduct.length) parts.push((parts.length ? "" : snapshot.name) + pick("conduct") + connect(conduct, "connector") + endings[1]);
+        if (conduct.length) {
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "在日常相處中，" : pick("conduct");
+            parts.push((parts.length ? "" : snapshot.name) + opening + connect(conduct, "connector") + endings[1]);
+        }
         if (learning.length) parts.push((parts.length ? pick("learning") : snapshot.name) + connect(learning, "subjectConnector") + endings[2]);
         if (improvement.length) {
-            parts.push((parts.length ? "" : snapshot.name + "，") + pick("improvement") + connect(improvement, "adviceConnector") + "。");
+            if (snapshot.nameStyle === "start" && !parts.length) {
+                const directions = state.improvement.map(item => shortAdvice[item.text]);
+                if (state.custom.improvement) directions.push("逐步改善「" + state.custom.improvement + "」");
+                parts.push("可嘗試" + directions.join("，並") + "。");
+            } else {
+                parts.push((parts.length || !snapshot.name ? "" : snapshot.name + "，") + pick("improvement") + connect(improvement, "adviceConnector") + "。");
+            }
         }
         parts.push(pick("ending"));
         return parts.join("");
     }
     function updateCount(textarea, count, target) {
-        count.textContent = `目前 ${Array.from(textarea.value.replace(/\s/g, "")).length} 字（目標約 ${target} 字，含標點）`;
+        const length = shortLength(textarea.value);
+        const range = typeof target === "string" && target.match(/^(\d+)-(\d+)$/);
+        count.textContent = target === "four"
+            ? `目前 ${Array.from(textarea.value.match(/[\u3400-\u9fff]/g) || []).length} 個中文字（不含標點）${/^[\u3400-\u9fff]{4}，[\u3400-\u9fff]{4}$/.test(textarea.value) ? "" : "；格式不符"}`
+            : range
+            ? `目前 ${length} 字（目標約 ${range[1]}–${range[2]} 字，含標點${length < Number(range[1]) || length > Number(range[2]) ? "；未達目標範圍" : ""}）`
+            : `目前 ${length} 字（目標約 ${target} 字，含標點）`;
     }
     function renderResults() {
         results.replaceChildren();
-        versions.forEach((version, index) => {
+        if (generated.snapshot.target === "four") {
+            const notice = document.createElement("p");
+            notice.className = "notice";
+            notice.textContent = "8 字版採用：" + generated.snapshot.four.labels.join("、") + "；各版本只顯示其中兩項，其餘內容不會出現在結果中。";
+            results.append(notice);
+        }
+        const activeVersions = generated.snapshot.mode === "report" || generated.snapshot.target === "four" ? reportVersions : versions;
+        activeVersions.forEach((version, index) => {
             const card = document.createElement("article");
             card.className = "result-card";
             const top = document.createElement("div");
@@ -654,7 +1176,7 @@
             title.textContent = version.title;
             const description = document.createElement("p");
             description.className = "muted";
-            description.textContent = version.description;
+            description.textContent = generated.snapshot.target === "four" ? "8 字四字詞評語" : version.description;
             heading.append(title, description);
             const copy = document.createElement("button");
             copy.type = "button";
@@ -673,6 +1195,10 @@
             regenerate.type = "button";
             regenerate.className = "small-button";
             regenerate.textContent = "🎲 換個說法";
+            if (generated.snapshot.target === "four" && generated.snapshot.four.candidates[index].length < 2) {
+                regenerate.disabled = true;
+                regenerate.title = "此版本沒有其他符合所選內容的四字詞";
+            }
             updateCount(textarea, count, generated.snapshot.target);
             textarea.addEventListener("input", () => updateCount(textarea, count, generated.snapshot.target));
             regenerate.addEventListener("click", () => {
@@ -711,13 +1237,21 @@
         resultError.textContent = "";
         const name = document.getElementById("student-name").value.trim();
         const state = states[grade];
-        if (!name) { formError.textContent = "請輸入學生姓名。"; return; }
+        const mode = document.getElementById("comment-mode").value;
+        const target = document.getElementById("target").value;
+        const nameStyle = document.getElementById("name-style").value;
+        if (target !== "four" && nameStyle !== "none" && !name) { formError.textContent = "所選姓名顯示模式需要學生姓名，請輸入姓名。"; return; }
         if (!sections.some(section => state[section.key].length || (state.custom[section.key] || "").trim())) {
             formError.textContent = "請至少選擇一項描述或輸入自訂補充。";
             return;
         }
         const missing = sections.flatMap(section => state[section.key].filter(item => {
-            const bank = section.key === "improvement" ? advicePhrases : phrases;
+            if (target === "four" || target === "25-35") {
+                const word = section.key === "improvement" ? fourWordAdvice[item.text] : fourWord(item.text);
+                return !/^[\u3400-\u9fff]{4}$/.test(word || "") || (target === "25-35" && section.key === "improvement" && !shortAdvice[item.text]);
+            }
+            if (mode === "report" && section.key === "improvement") return !reportAdvice[item.text];
+            const bank = section.key === "improvement" ? advicePhrases : mode === "report" ? reportPhrases : phrases;
             return !bank[item.text] || bank[item.text].length < 3;
         }));
         if (missing.length) {
@@ -725,12 +1259,24 @@
             return;
         }
         const custom = Object.fromEntries(sections.map(section => [section.key, (state.custom[section.key] || "").trim()]));
-        if (Object.values(custom).some(text => text.includes(name))) {
-            formError.textContent = "自訂補充請勿重複輸入學生姓名，姓名會自動加在評語開頭。";
+        if (name && Object.values(custom).some(text => text.includes(name))) {
+            formError.textContent = "自訂補充請勿輸入學生姓名，請使用姓名顯示模式設定。";
             return;
         }
+        if (target === "four") {
+            if (Object.values(custom).some(Boolean)) {
+                formError.textContent = "8 字四字詞版暫不支援自訂補充；請清空補充內容或選擇其他字數。";
+                return;
+            }
+            if ((!state.personality.length && !state.conduct.length) || !state.learning.length || !state.improvement.length) {
+                formError.textContent = "8 字版請至少選擇一項性格或處事、一項學習表現及一項改進建議。";
+                return;
+            }
+        }
+        const snapshot = { name, nameStyle, grade, mode, target, state: { ...state, custom } };
+        if (target === "four") snapshot.four = makeFourOptions(state);
         generated = {
-            snapshot: { name, grade, target: Number(document.getElementById("target").value), state: { ...state, custom } },
+            snapshot,
             revisions: [0, 0, 0],
             choices: makeChoices(state),
             offsets: versions.map(() => Object.fromEntries(
@@ -746,7 +1292,9 @@
         grade = "kindergarten";
         generated = null;
         document.getElementById("student-name").value = "陳小明";
-        document.getElementById("target").value = "120";
+        document.getElementById("target").value = "100-120";
+        document.getElementById("name-style").value = "none";
+        document.getElementById("comment-mode").value = "original";
         formError.textContent = "";
         resultError.textContent = "";
         results.replaceChildren();
