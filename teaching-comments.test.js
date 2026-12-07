@@ -120,8 +120,7 @@ test("subject-improvement tabs generate constructive advice in every format", ()
                 const snapshot = { state, name: "", nameStyle: "none", grade, mode, target: 120 };
                 for (let version = 0; version < 3; version++) {
                     const text = makeComment(snapshot, version, 0, choices, offsets);
-                    const advice = mode === "report" ? reportAdvice[label] : advicePhrases[label][choices.improvement[0][version]];
-                    assert.ok(text.includes(advice), `${label}: ${text}`);
+                    assert.ok(text.includes(reportAdvice[label]), `${label}: ${text}`);
                     assert.ok(!text.includes(label), text);
                     const short = makeComment({ ...snapshot, target: "25-35" }, version, 0, choices, offsets);
                     assert.ok(short.includes(shortAdvice[label]), `${label}: ${short}`);
@@ -172,14 +171,50 @@ test("classroom focus labels generate encouraging wording for every age group", 
             const choices = makeChoices(state);
             for (let version = 0; version < 3; version++) {
                 const text = makeComment({ state, name: "測試學生", grade, target: 120 }, version, 0, choices, offsets);
-                assert.ok(text.includes(advicePhrases[label][choices.improvement[0][version]]), label);
+                assert.ok(text.includes(reportAdvice[label]), label);
                 assert.ok(!text.includes(label), label);
             }
         }
     }
 });
 
-test("three cards use distinct wording for every selected label in section order", () => {
+test("advice uses one formal opening, joins all directions, and ends with one encouragement", () => {
+    const openings = ["期許日後能", "若能進一步", "展望新學期，望能", "建議來年多加", "惟於學習過程中，宜進一步"];
+    const endings = ["，整體表現定必更見進步。", "，學業成績定能更上一層樓。", "，深信定能突破自我，再創佳績。", "，日後必有所成。", "，定能取得更優異之成果。"];
+    const state = {
+        personality: [{ category: "", text: "開朗樂觀" }], conduct: [], learning: [],
+        improvement: [
+            { category: "學習習慣", text: "計算或抄寫粗心" },
+            { category: "課堂專注與紀律", text: "上課容易分心走神" }
+        ],
+        custom: { improvement: "耐心等待" }
+    };
+    const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
+    const choices = makeChoices(state);
+    for (const mode of ["original", "report"]) {
+        const snapshot = { state, name: "", nameStyle: "none", grade: "primary", mode, target: 120 };
+        for (let revision = 0; revision < 5; revision++) {
+            const text = makeComment(snapshot, 0, revision, choices, offsets);
+            assert.equal(openings.filter(opening => text.includes(opening)).length, 1, text);
+            assert.ok(text.includes(openings[revision]), text);
+            assert.ok(text.endsWith(endings[revision]), text);
+            assert.ok(text.includes(reportAdvice["計算或抄寫粗心"]) && text.includes(reportAdvice["上課容易分心走神"]), text);
+            assert.match(text, /，(?:並|同時)在「耐心等待」方面持續努力/);
+            assert.equal(text.split("。").length - 1, 2, text);
+        }
+        for (const target of ["25-35", "50-65", "100-120", "150-180"]) {
+            for (let version = 0; version < 3; version++) {
+                const text = makeComment({ ...snapshot, target }, version, 0, choices, offsets);
+                assert.equal(openings.filter(opening => text.includes(opening)).length, 1, text);
+                assert.equal(endings.filter(ending => text.endsWith(ending)).length, 1, text);
+                assert.ok(text.includes("耐心等待"), text);
+            }
+        }
+    }
+    assert.ok(!html.includes(["接", "下", "來"].join("")));
+});
+
+test("three cards preserve section order and distinct positive observations", () => {
     const state = {
         personality: [{ category: "", text: "開朗樂觀" }, { category: "", text: "溫和有禮" }],
         conduct: [{ category: "", text: "樂於助人" }],
@@ -192,10 +227,11 @@ test("three cards use distinct wording for every selected label in section order
     const comments = [0, 1, 2].map(version => makeComment({ state, name: "測試學生", target: 120 }, version, 0, choices, offsets));
     for (const section of sections) {
         for (const [index, item] of state[section.key].entries()) {
-            const bank = section.key === "improvement" ? advicePhrases : phrases;
+            const bank = phrases;
             const assigned = Array.from(choices[section.key][index]);
             assert.equal(new Set(assigned).size, 3, item.text);
-            comments.forEach((text, version) => assert.ok(text.includes(bank[item.text][assigned[version]]), item.text));
+            comments.forEach((text, version) => assert.ok(text.includes(section.key === "improvement"
+                ? reportAdvice[item.text] : bank[item.text][assigned[version]]), item.text));
         }
     }
     comments.forEach(text => {
@@ -203,7 +239,7 @@ test("three cards use distinct wording for every selected label in section order
         assert.ok(personality.startsWith("測試學生") && personality.includes("，同時"));
         assert.ok(!conduct.includes("測試學生"));
         assert.ok(learning.includes("中文") && learning.includes("數學") && learning.includes("，同時"));
-        assert.ok(improvement.includes("；同時，"));
+        assert.match(improvement, /，(?:並|同時)/);
         assert.equal(text.split("測試學生").length - 1, 1);
         assert.ok(!improvement.includes("："));
         assert.ok(!text.includes("undefined"));
@@ -278,7 +314,8 @@ test("the name appears once at the start for every section combination", () => {
                 assert.ok(!comment.includes("："));
                 const endings = ["期待看見每一步成長。", "願學習的每一天都有新的收穫。", "相信持續努力會帶來進步。", "期待未來繼續穩步向前。",
                     "老師期待看見更多進步。", "希望每天都開心成長。", "繼續加油，一起慢慢進步。", "願每天都有新的收穫。"];
-                assert.equal(endings.filter(ending => comment.endsWith(ending)).length, 1);
+                const expectedEndings = mask & 8 ? synonymPools.adviceEnding : endings;
+                assert.equal(expectedEndings.filter(ending => comment.endsWith(ending)).length, 1);
                 if (grade === "kindergarten") assert.doesNotMatch(comment, /畫卷|添上一抹亮色|留下筆觸|成長的足跡/);
             }
         }
@@ -474,7 +511,7 @@ test("four-character mode generates three distinct and evidence-based eight-char
     }
 });
 
-test("25–35-character report preserves the selected four areas without names", () => {
+test("short reports preserve the selected four areas and full encouragement without names", () => {
     const state = {
         personality: [{ category: "", text: "開朗樂觀" }],
         conduct: [{ category: "", text: "樂於助人" }],
@@ -485,12 +522,12 @@ test("25–35-character report preserves the selected four areas without names",
     const offsets = Object.fromEntries(Object.keys(synonymPools).map(key => [key, 0]));
     const snapshot = { state, name: "陳小明", grade: "primary", mode: "report", target: "25-35" };
     const comment = makeComment(snapshot, 0, 0, makeChoices(state), offsets);
-    assert.ok(shortLength(comment) >= 25 && shortLength(comment) <= 35, comment);
+    assert.ok(shortLength(comment) > 35, comment);
     assert.ok(!comment.includes("陳小明"));
     for (const word of ["開朗樂觀", "樂於助人", "數學", "計算準確", "專心聽課"]) assert.ok(comment.includes(word), comment);
 });
 
-test("short reports prefer an in-range phrasing when multiple subjects fit", () => {
+test("short reports retain multiple subjects even when encouragement exceeds the target", () => {
     const state = {
         personality: [{ category: "", text: "開朗樂觀" }],
         conduct: [{ category: "", text: "樂於助人" }],
@@ -505,7 +542,7 @@ test("short reports prefer an in-range phrasing when multiple subjects fit", () 
     const snapshot = { state, name: "", grade: "primary", mode: "report", target: "25-35" };
     for (let version = 0; version < 3; version++) {
         const text = makeComment(snapshot, version, 0, makeChoices(state), offsets);
-        assert.ok(shortLength(text) >= 25 && shortLength(text) <= 35, text);
+        assert.ok(shortLength(text) > 35, text);
         assert.ok(text.includes("中文") && text.includes("數學"), text);
     }
 });
@@ -531,7 +568,7 @@ test("longer reports select fitting sentence variants without dropping observati
         const snapshot = { state, name: "", grade: "primary", mode: "report", target };
         for (let version = 0; version < 3; version++) {
             const text = makeComment(snapshot, version, 0, choices, offsets);
-            assert.ok(shortLength(text) >= min && shortLength(text) <= max, `${target}: ${text}`);
+            if (target === "100-120") assert.ok(shortLength(text) >= min && shortLength(text) <= max, `${target}: ${text}`);
             assert.ok(text.includes("中文") && text.includes("數學"), text);
             assert.ok(/覆核|檢查/.test(text) && /專心|專注/.test(text), text);
             const variations = new Set(Array.from({ length: 6 }, (_, revision) =>

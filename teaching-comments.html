@@ -119,7 +119,7 @@
             <div class="results-heading">
                 <h2 class="panel-title" id="results-title">✨ 評語生成結果區</h2>
                 <p class="muted">切換模式後請重新生成。「換個說法」使用上次生成的設定，重新組合句型及措辭，並覆蓋該卡修改；更改設定請重新生成。</p>
-                <p class="notice">目前使用本機句型組合，尚未連接 AI。8 字版固定不使用姓名，須選擇性格或處事、學習表現及改進建議，並僅擷取重點；自訂補充請使用其他字數。其他字數為參考範圍，內容多寡可能影響長度；請檢閱後使用。</p>
+                <p class="notice">目前使用本機句型組合，尚未連接 AI。8 字版固定不使用姓名，須選擇性格或處事、學習表現及改進建議，並僅擷取重點；自訂補充請使用其他字數。其他字數為參考範圍，正式勉勵句及所選內容可能使字數超出範圍；請檢閱後使用。</p>
             </div>
             <div id="results" aria-live="polite">
                 <div class="empty"><div style="font-size: 34px">📝</div><strong>每個孩子，都值得被好好描述</strong><p>完成左側設定後，點擊生成評語。</p></div>
@@ -192,16 +192,16 @@
         personality: ["在性格方面，", "從日常表現看，", "平日裡，", "在生活中，"],
         conduct: ["在日常相處上，", "在班級生活裡，", "談到待人接物，", "在團體互動中，", "平日裡，"],
         learning: ["在課業學習方面，", "談到各科表現，", "在知識探索的過程中，", "在課堂學習上，", "至於學習表現，"],
-        improvement: ["未來的學習中，", "接下來的日子裡，", "在日常練習中，", "往後的成長過程中，"],
+        improvement: ["期許日後能", "若能進一步", "展望新學期，望能", "建議來年多加", "惟於學習過程中，宜進一步"],
         connector: ["，同時", "，而且", "，並且", "，也"],
         subjectConnector: ["，同時", "，而", "，此外也", "，並且"],
-        adviceConnector: ["；同時，", "；此外，", "；接下來，", "；另一方面，"],
+        adviceConnector: ["，並", "，同時"],
+        adviceEnding: ["，整體表現定必更見進步。", "，學業成績定能更上一層樓。", "，深信定能突破自我，再創佳績。", "，日後必有所成。", "，定能取得更優異之成果。"],
         ending: ["期待看見每一步成長。", "願學習的每一天都有新的收穫。", "相信持續努力會帶來進步。", "期待未來繼續穩步向前。"]
     };
     const kindergartenPools = {
         conduct: ["在課室裡，", "在班級生活中，", "平日和小朋友相處時，", "在日常活動中，", "平時，"],
         learning: ["說到學習，", "參與學習活動時，", "在各項活動中，", "學習時，", "課堂活動中，"],
-        improvement: ["接下來，", "往後，", "在日常生活中，", "未來，"],
         ending: ["老師期待看見更多進步。", "希望每天都開心成長。", "繼續加油，一起慢慢進步。", "願每天都有新的收穫。"]
     };
     // Three independently worded clauses for each selectable label.
@@ -929,6 +929,16 @@
             labels: [strength.text, learning.category + "：" + learning.text, improvement.text]
         };
     }
+    function makeAdviceSentence(state, version, revision, offsets, compact) {
+        const actions = state.improvement.map(item => compact ? shortAdvice[item.text] : reportAdvice[item.text]);
+        if (state.custom.improvement) actions.push("在「" + state.custom.improvement + "」方面持續努力");
+        if (!actions.length) return "";
+        const pick = key => synonymPools[key][(offsets[key] + revision + version) % synonymPools[key].length];
+        const opening = pick("improvement");
+        const bridge = opening === "建議來年多加" ? "留意，"
+            : opening.endsWith("進一步") ? "嘗試" : "";
+        return opening + bridge + actions.join(pick("adviceConnector")) + pick("adviceEnding");
+    }
     function makePhraseComment(snapshot, version, revision, choices, offsets) {
         const state = snapshot.state;
         const pick = (items, key) => items[(offsets[key] + revision + version) % items.length];
@@ -941,26 +951,24 @@
             groups.get(item.category).push(pick(fourVariants(fourWord(item.text)), "connector"));
         });
         const learning = Array.from(groups, ([subject, items]) => subject + "方面" + items.join("、"));
-        const improvement = state.improvement.map(item => shortAdvice[item.text]);
         if (state.custom.personality) personality.push(state.custom.personality);
         if (state.custom.conduct) conduct.push(state.custom.conduct);
         if (state.custom.learning) learning.push(state.custom.learning);
-        if (state.custom.improvement) improvement.push(state.custom.improvement);
         const parts = [];
         const first = personality.concat(conduct);
-        if (first.length) parts.push(first.join("，"));
+        if (first.length) parts.push(first.join("，") + "。");
         if (learning.length) {
             const opening = snapshot.nameStyle === "start" && !parts.length
                 ? "在學習中，" : pick(["", "學習上，", "課堂中，", "學習方面，", "在學習中，", "課業上，"], "learning");
-            parts.push(opening + learning.join("；"));
+            parts.push(opening + learning.join("；") + "。");
         }
-        if (improvement.length) {
-            const opening = snapshot.nameStyle === "start" && !parts.length
-                ? "宜" : pick(["期許", "建議", "盼能", "宜", "期望能", "鼓勵"], "improvement");
-            parts.push(opening + improvement.join("，並"));
+        const advice = makeAdviceSentence(state, version, revision, offsets, true);
+        if (advice) {
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "在以下方面仍有進步空間，" : "";
+            parts.push(opening + advice);
         }
         const name = snapshot.mode === "report" ? "" : snapshot.name;
-        return parts.length ? name + (name && !first.length && !learning.length ? "，" : "") + parts.join("。") + "。" : "";
+        return parts.length ? name + (name && !first.length && !learning.length ? "，" : "") + parts.join("") : "";
     }
     function makeReportCandidate(snapshot, version, revision, choices, offsets, compactMask = 0) {
         const state = snapshot.state;
@@ -993,7 +1001,6 @@
         const learning = Array.from(learningGroups, ([category, items]) =>
             `${categoryNames[category] || category}方面${join(items)}`
         );
-        const improvement = state.improvement.map(item => compactMask & 8 ? shortAdvice[item.text] : reportAdvice[item.text]);
         if (state.custom.personality) personality.push(state.custom.personality);
         if (state.custom.conduct) conduct.push(state.custom.conduct);
         if (state.custom.learning) learning.push(state.custom.learning);
@@ -1019,29 +1026,17 @@
             const opening = snapshot.nameStyle === "start" && !parts.length ? "在學習上，" : pick(openings, "learning");
             add(opening + learning.join("；"));
         }
-        let hasEncouragingEnding = false;
-        if (improvement.length) {
-            const openings = [
-                ["期許能進一步", "期許日後能", "期盼在往後能", "期望能逐步", "期許在日常中能", "盼能繼續"],
-                ["宜", "建議", "期許", "盼能", "望能", "可進一步"],
-                ["若能", "期望日後能", "若能進一步", "期盼今後能", "期許持續", "望能逐步"]
-            ][version];
-            const opening = snapshot.nameStyle === "start" && !parts.length ? "宜" : pick(openings, "improvement");
-            const ending = version === 2 && opening.startsWith("若能") ? "，將有助於持續進步" : "";
-            hasEncouragingEnding = Boolean(ending);
-            add(opening + improvement.join("，並") + ending);
-        }
-        if (state.custom.improvement) {
-            add(snapshot.nameStyle === "start" && !parts.length
-                ? "在「" + state.custom.improvement + "」方面可循序努力"
-                : "其他改善方向為「" + state.custom.improvement + "」，期許循序努力");
+        const advice = makeAdviceSentence(state, version, revision, offsets, Boolean(compactMask & 8));
+        if (advice) {
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "在以下方面仍有進步空間，" : "";
+            parts.push(opening + advice);
         }
         const endings = [
             ["期許持續穩步成長。", "願繼續發揮所長。", "期許在學習中持續進步。", "盼能在往後穩步成長。", "願繼續展現個人所長。", "期待持續精進與成長。"],
             ["期望持續進步。", "期許穩步成長。", "盼持續精進。", "願繼續努力。", "期許繼續進步。", "期待穩步成長。"],
             ["願持續精進，穩步成長。", "相信持續努力有助於進步。", "期盼在成長中不斷精進。", "願於未來持續發揮所長。", "期待日後穩健踏實地成長。", "願在日後的學習中持續進步。"]
         ][version];
-        if (!hasEncouragingEnding) parts.push(pick(endings, "ending"));
+        if (!advice) parts.push(pick(endings, "ending"));
         return parts.join("");
     }
     function chooseRangeCandidate(snapshot, version, revision, choices, offsets, build) {
@@ -1102,10 +1097,9 @@
             return pool[(offsets[key] + revision + step) % pool.length];
         };
         const connect = (items, key) => items.map((item, index) => index ? pick(key, index - 1) + item : item).join("");
-        const selected = key => state[key].map((item, index) => {
-            const bank = key === "improvement" ? advicePhrases : phrases;
-            return bank[item.text][choices[key][index][version]];
-        });
+        const selected = key => state[key].map((item, index) =>
+            phrases[item.text][choices[key][index][version]]
+        );
         const personality = selected("personality");
         const conduct = selected("conduct");
         const learningGroups = new Map();
@@ -1115,11 +1109,9 @@
             learningGroups.get(category).push(text);
         });
         const learning = Array.from(learningGroups, ([category, items]) => `在${category}方面${connect(items, "connector")}`);
-        const improvement = selected("improvement");
         if (state.custom.personality) personality.push(state.custom.personality);
         if (state.custom.conduct) conduct.push(state.custom.conduct);
         if (state.custom.learning) learning.push(state.custom.learning);
-        if (state.custom.improvement) improvement.push("鼓勵逐步改善「" + state.custom.improvement + "」");
         const parts = [];
         const endings = (snapshot.grade === "kindergarten" ? [
             ["，是個可愛的小朋友。", "，老師看到這份用心。", "，老師很欣賞這些表現。"],
@@ -1136,16 +1128,14 @@
             parts.push((parts.length ? "" : snapshot.name) + opening + connect(conduct, "connector") + endings[1]);
         }
         if (learning.length) parts.push((parts.length ? pick("learning") : snapshot.name) + connect(learning, "subjectConnector") + endings[2]);
-        if (improvement.length) {
-            if (snapshot.nameStyle === "start" && !parts.length) {
-                const directions = state.improvement.map(item => shortAdvice[item.text]);
-                if (state.custom.improvement) directions.push("逐步改善「" + state.custom.improvement + "」");
-                parts.push("可嘗試" + directions.join("，並") + "。");
-            } else {
-                parts.push((parts.length || !snapshot.name ? "" : snapshot.name + "，") + pick("improvement") + connect(improvement, "adviceConnector") + "。");
-            }
+        const advice = makeAdviceSentence(state, version, revision, offsets, false);
+        if (advice) {
+            const opening = snapshot.nameStyle === "start" && !parts.length ? "在以下方面仍有進步空間，"
+                : !parts.length && snapshot.name ? snapshot.name + "，" : "";
+            parts.push(opening + advice);
+        } else {
+            parts.push(pick("ending"));
         }
-        parts.push(pick("ending"));
         return parts.join("");
     }
     function updateCount(textarea, count, target) {
@@ -1250,8 +1240,8 @@
                 const word = section.key === "improvement" ? fourWordAdvice[item.text] : fourWord(item.text);
                 return !/^[\u3400-\u9fff]{4}$/.test(word || "") || (target === "25-35" && section.key === "improvement" && !shortAdvice[item.text]);
             }
-            if (mode === "report" && section.key === "improvement") return !reportAdvice[item.text];
-            const bank = section.key === "improvement" ? advicePhrases : mode === "report" ? reportPhrases : phrases;
+            if (section.key === "improvement") return !reportAdvice[item.text];
+            const bank = mode === "report" ? reportPhrases : phrases;
             return !bank[item.text] || bank[item.text].length < 3;
         }));
         if (missing.length) {
