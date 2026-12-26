@@ -24,6 +24,10 @@
   ],
   "rewrites": [
     {
+      "source": "/The4-waytest",
+      "destination": "/The%204-way%20test"
+    },
+    {
       "source": "/mda-exam2027",
       "destination": "/dance-teacher-registration"
     }
