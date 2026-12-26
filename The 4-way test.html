@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF7F2">
+  <title>扶輪四大考驗｜心靈覺察牌卡</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#FAF7F2;--ink:#3A3532;--gold:#a77d35;--line:#DFC38A;--soft:#f3ecdf;--serif:"Noto Serif TC",serif;--display:"Cormorant Garamond",serif;--sans:"Noto Sans TC",sans-serif}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.8}
+    button,a{-webkit-tap-highlight-color:transparent}
+    button{font:inherit}
+    a{color:inherit;text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:2px solid #8a642c;outline-offset:4px}
+    .svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+    .wrap{width:min(1200px,calc(100% - 64px));margin:auto}
+    .topbar{position:sticky;top:0;z-index:20;background:rgba(250,247,242,.94);border-bottom:1px solid rgba(197,160,89,.25);backdrop-filter:blur(14px)}
+    .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:flex;align-items:center;gap:11px;line-height:1.15}
+    .brand-star{font-size:27px;color:var(--gold)}
+    .brand strong{display:block;font:700 19px var(--display);letter-spacing:.13em}
+    .brand small{font-size:9px;letter-spacing:.19em;color:#746b5f}
+    .nav-right,.nav-links{display:flex;align-items:center;gap:32px}
+    .nav-links a{font-size:12px;letter-spacing:.09em;color:#655e57}
+    .nav-links a:hover{color:var(--gold)}
+    .lang{background:transparent;border:1px solid #c9ab72;border-radius:30px;padding:7px 15px;color:var(--ink);cursor:pointer;font-size:12px;white-space:nowrap;letter-spacing:.04em}
+    .lang:hover{background:#f1e7d4}
+    .hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 79% 46%,#f7edda 0,transparent 37%),linear-gradient(110deg,#faf7f2 54%,#f6efe3)}
+    .hero-grid{min-height:665px;display:grid;grid-template-columns:1fr .83fr;align-items:center;gap:6%}
+    .eyebrow{display:flex;align-items:center;gap:11px;color:#98702d;font:600 12px var(--display);letter-spacing:.22em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:31px;height:1px;background:var(--gold)}
+    h1,h2,h3,p{margin-top:0}
+    h1,h2,h3{font-family:var(--serif);font-weight:500}
+    h1{font-size:clamp(35px,4.1vw,56px);line-height:1.55;letter-spacing:.05em;margin:28px 0 16px}
+    h1 span{display:block;color:#a27c3e}
+    .hero-en{font:500 clamp(20px,2.1vw,28px)/1.2 var(--display);color:#9e8054;letter-spacing:.025em;margin-bottom:25px}
+    .hero-copy{max-width:510px;color:#6b6259;font-size:14px;line-height:2.1}
+    .button{display:inline-flex;justify-content:center;align-items:center;gap:18px;border:1px solid #a17b3d;background:#a17b3d;color:white;padding:13px 22px;cursor:pointer;font-size:12px;letter-spacing:.08em;transition:background .2s,transform .2s}
+    .button:hover{background:#85632e;transform:translateY(-2px)}
+    .hero .button{margin-top:22px}
+    .hero-art{position:relative;height:565px;display:flex;align-items:center;justify-content:center}
+    .hero-halo{position:absolute;width:390px;height:390px;border:1px solid rgba(197,160,89,.28);border-radius:50%}
+    .hero-halo:before,.hero-halo:after{content:"";position:absolute;inset:20px;border:1px solid rgba(197,160,89,.20);border-radius:50%}
+    .hero-halo:after{inset:-30px;border-style:dashed;opacity:.5}
+    .hero-card{position:absolute;width:230px;height:350px;background:#fffefa;border:1px solid #d5b77d;box-shadow:0 20px 55px #8c74452b;padding:9px}
+    .hero-card.back{transform:translate(-80px,13px) rotate(-13deg);background:#f8f2e7}
+    .hero-card.front{transform:translate(64px,-4px) rotate(9deg)}
+    .hero-card-inner{border:1px solid #dec998;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-around;text-align:center;padding:17px}
+    .hero-card .mini-label{font:600 12px var(--display);letter-spacing:.2em;color:#98702d}
+    .hero-card svg{width:125px;height:125px;color:#bd9857}
+    .hero-card .card-quote{font:italic 18px/1.2 var(--display);color:#a27e45}
+    .spark{position:absolute;color:#c5a059;font-size:22px}
+    .spark.one{top:100px;right:60px}.spark.two{bottom:105px;left:48px;font-size:15px}
+    .section{padding:105px 0}
+    .section-head{text-align:center;max-width:690px;margin:0 auto 55px}
+    .section-head .eyebrow{justify-content:center}
+    .section-head .eyebrow:after{content:"";width:31px;height:1px;background:var(--gold)}
+    .section-head h2{font-size:clamp(27px,3vw,39px);letter-spacing:.08em;line-height:1.5;margin:17px 0}
+    .section-head p{font-size:14px;color:#71695f;line-height:2}
+    .story{background:#fffdfa}
+    .story .section-head{margin-bottom:0}
+    .story-mark{font:italic 28px var(--display);color:#b69a69;margin:25px 0 0}
+    .pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+    .pillar{background:#fff;border:1px solid #e8dcc5;padding:8px;box-shadow:0 12px 30px rgba(100,77,43,.05)}
+    .pillar-inner{min-height:385px;border:1px solid #eadcc2;text-align:center;display:flex;flex-direction:column;align-items:center;padding:22px 15px 25px}
+    .pillar-number{font:600 12px var(--display);letter-spacing:.18em;color:#9e7b40}
+    .pillar-visual{width:148px;height:148px;border:1px solid #e9d8b8;border-radius:50%;display:grid;place-items:center;margin:25px 0 19px;position:relative}
+    .pillar-visual:before{content:"✧";position:absolute;top:-15px;background:#fff;padding:0 5px;color:#bc975a}
+    .pillar-visual svg{width:105px;height:105px;color:#ba9555}
+    .pillar h3{font-size:19px;letter-spacing:.12em;margin:0}
+    .pillar .question{font:italic 16px/1.25 var(--display);color:#a27c3e;margin:9px 0 11px;min-height:40px}
+    .pillar .desc{font-size:12px;color:#71685e;margin:0}
+    .actions-section{background:#f3ede3}
+    .filters{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:-20px auto 38px}
+    .filter{border:1px solid #d6c5a6;background:transparent;color:#625b53;padding:9px 18px;cursor:pointer;font-size:12px}
+    .filter:hover,.filter.active{background:#a17b3d;color:#fff;border-color:#a17b3d}
+    .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
+    .action-card{background:#fff;min-height:245px;border:1px solid #eee3d1;text-align:center;padding:22px 14px;transition:transform .2s,box-shadow .2s}
+    .action-card:hover{transform:translateY(-5px);box-shadow:0 12px 25px #795d3520}
+    .action-card[hidden]{display:none}
+    .action-art{width:104px;height:104px;margin:0 auto 14px;border:1px solid #e7d5b3;border-radius:50%;display:grid;place-items:center}
+    .action-art svg{width:70px;height:70px;color:#b38a47}
+    .action-card .category{color:#92703b;font-size:10px;letter-spacing:.1em;margin:0 0 5px}
+    .action-card h3{font-size:16px;letter-spacing:.06em;margin:0}
+    .action-card .translation{font:500 15px/1.3 var(--display);color:#82786b;margin:5px 0 0}
+    .draw-section{background:#fffdfa}
+    .draw-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10%;max-width:950px;margin:auto}
+    .draw-copy h2{font-size:clamp(30px,3.3vw,43px);line-height:1.5;letter-spacing:.07em;margin:20px 0}
+    .draw-copy p{font-size:14px;color:#70685e;line-height:2.1;max-width:410px}
+    .draw-copy .button{margin-top:15px}
+    .draw-hint{font-size:11px!important;color:#918374!important;margin-top:18px}
+    .draw-stage{perspective:1200px;display:flex;justify-content:center;padding:20px}
+    .flip-card{width:280px;height:385px;position:relative;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.2,.7,.2,1)}
+    .flip-card.revealed{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid #cfb57f;padding:9px;box-shadow:0 20px 55px #8b72432b}
+    .face-inner{height:100%;border:1px solid #e6d5b4;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+    .card-back .face-inner{background:radial-gradient(circle,#fff 25%,#fbf5e9 100%)}
+    .card-back .ornament{border:1px solid #d8be8c;border-radius:50%;width:150px;height:150px;display:grid;place-items:center;color:#b6955a;font-size:60px;outline:1px solid #eadcc2;outline-offset:9px;margin:22px 0}
+    .face-kicker{font:600 11px var(--display);letter-spacing:.2em;color:#9e7b40}
+    .card-back .face-title{font:600 20px var(--display);letter-spacing:.15em;color:#a58146}
+    .card-result{transform:rotateY(180deg)}
+    .result-icon{width:80px;height:80px;color:#b38a47;margin:10px 0}
+    .result-name{font-size:20px;margin:5px 0 0}
+    .result-translation{font:500 16px/1.3 var(--display);color:#957c59;margin:4px 0 12px}
+    .result-reminder{font-size:12px;line-height:1.8;color:#696057;margin:0}
+    .use-section{background:#efe7d9}
+    .uses{display:grid;grid-template-columns:repeat(3,1fr);gap:42px}
+    .use{border-top:1px solid #c6aa76;padding-top:25px}
+    .use-num{font:500 25px var(--display);color:#ad8d58}
+    .use h3{font-size:18px;letter-spacing:.08em;margin:10px 0}
+    .use p{font-size:13px;line-height:2;color:#6e665d;margin:0}
+    footer{background:#3a3532;color:#eee7dc;padding:43px 0}
+    .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .footer-brand{font:600 21px var(--display);letter-spacing:.14em}
+    .footer-meta{text-align:right;font-size:11px;color:#d0c3af;line-height:1.9}
+    .footer-meta p{margin:0}
+    @media(max-width:850px){.nav-links{gap:15px}.hero-grid{gap:0}.hero-card{width:190px;height:300px}.hero-halo{width:300px;height:300px}.pillars,.actions{grid-template-columns:repeat(2,1fr)}.pillar-inner{min-height:365px}}
+    @media(max-width:600px){.wrap{width:calc(100% - 36px)}.nav{height:67px}.brand strong{font-size:16px}.brand small{font-size:8px}.nav-links{display:none}.hero-grid{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding-top:65px}.hero-art{height:400px}.hero-card{width:170px;height:265px}.hero-card.back{transform:translate(-58px,10px) rotate(-13deg)}.hero-card.front{transform:translate(48px,-4px) rotate(9deg)}.hero-card svg{width:90px;height:90px}.hero-halo{width:245px;height:245px}.spark.one{top:50px;right:20px}.spark.two{bottom:48px;left:15px}.section{padding:75px 0}.section-head{margin-bottom:38px}.pillars,.actions{gap:10px}.pillar{padding:5px}.pillar-inner{padding:18px 8px;min-height:310px}.pillar-visual{width:105px;height:105px;margin:20px 0 14px}.pillar-visual svg{width:78px;height:78px}.pillar h3{font-size:16px}.pillar .question{font-size:14px}.pillar .desc{font-size:11px}.filters{margin-top:-10px}.filter{padding:8px 11px}.action-card{min-height:210px;padding:18px 8px}.action-art{width:85px;height:85px}.action-art svg{width:59px;height:59px}.action-card h3{font-size:14px}.draw-layout{grid-template-columns:1fr;gap:25px}.draw-copy{text-align:center}.draw-copy .eyebrow{justify-content:center}.draw-copy p{margin-left:auto;margin-right:auto}.uses{grid-template-columns:1fr;gap:30px}.footer-inner{align-items:flex-start;flex-direction:column}.footer-meta{text-align:left}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="hourglass" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M27 13h46M27 87h46M31 17c0 20 4 25 19 33-15 8-19 13-19 33m38-66c0 20-4 25-19 33 15 8 19 13 19 33"/><path d="M36 28h28M37 78c4-7 8-10 13-13 5 3 9 6 13 13zM50 50v10"/><path d="M50 4v5m-2-2h4M50 91v5m-2-2h4"/></g></symbol>
+    <symbol id="balance" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="31"/><path d="M20 53h60M22 58c8 12 18 18 28 18s20-6 28-18M50 9v8m-4-4h8M50 83v8m-4-4h8"/></g></symbol>
+    <symbol id="rings" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="50" cy="36" r="23"/><circle cx="50" cy="64" r="23"/><circle cx="50" cy="36" r="19"/><circle cx="50" cy="64" r="19"/><path d="M50 5v8m-4-4h8M50 87v8m-4-4h8"/></g></symbol>
+    <symbol id="dove" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 45c14 3 20 3 30 0-8-4-13-13-15-23 13 13 22 17 30 17 5-7 12-8 17-4l8 3-8 3c-3 15-15 24-29 24-9 0-16 7-25 12l7-15-15-3 12-8z"/><path d="M66 54c5-14 11-23 20-29M78 35c-1-5 1-9 5-11 1 4 0 8-5 11zm4-5c3-4 7-5 10-4-1 4-5 6-10 4z"/><circle cx="75" cy="38" r="1" fill="currentColor"/></g></symbol>
+    <symbol id="breath" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M30 35c7-8 19-8 25 0s-1 17-10 23c-9-6-16-15-10-23M50 70c-9-7-15-8-21-5l-8 5m29 0 15-13c4-3 8 1 5 5L55 77c-4 4-9 5-15 4l-16-3M19 48c-4-3-4-8 0-11m62 0c4 3 4 8 0 11M50 15v7m-3-4h6"/></g></symbol>
+    <symbol id="speak" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 49c10-9 18-11 31-4 13-7 21-5 31 4-10 12-21 17-31 13-10 4-21-1-31-13zM21 49c11 4 19 4 29 1 10 3 18 3 29-1M50 43c0-15 7-23 15-29-1 15-5 25-15 29zM52 39l9-18"/></g></symbol>
+    <symbol id="facts" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="50" cy="48" r="18"/><path d="M50 17v-6m0 74v-6M19 48h-6m74 0h-6M28 26l-5-5m54 54-5-5M72 26l5-5M22 70l6-5M30 76h40"/></g></symbol>
+    <symbol id="listen" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M34 40c0-13 7-21 19-21s19 9 19 20c0 12-7 16-12 22-4 5-4 15-12 17-7 1-11-4-11-10M42 41c0-8 4-13 11-13s11 5 11 12c0 6-5 9-9 12-4 3-5 7-5 11M44 44c3-4 9-5 13-1"/></g></symbol>
+    <symbol id="shoes" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M34 25c-8 0-12 9-10 20l5 22c1 7 11 8 14 2 3-7-1-13 0-23 1-12-2-21-9-21zm32 0c8 0 12 9 10 20l-5 22c-1 7-11 8-14 2-3-7 1-13 0-23-1-12 2-21 9-21z"/><circle cx="30" cy="19" r="3"/><circle cx="39" cy="18" r="3"/><circle cx="70" cy="19" r="3"/><circle cx="61" cy="18" r="3"/></g></symbol>
+    <symbol id="release" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 71l15-18c5-5 10-6 16-4l10 4 19-18c3-3 7 0 5 3L65 56l11-8c4-3 7 1 4 4L62 68c-4 4-10 5-16 4l-13-2-7 11M56 19v14m-7-7h14"/></g></symbol>
+    <symbol id="tea" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M24 46h50c-1 19-9 28-25 28S25 65 24 46zm50 4c14-4 15 13 1 13M20 79h59M40 36c-8-7 8-9 0-17m14 17c-8-7 8-9 0-17"/></g></symbol>
+    <symbol id="dialogue" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M50 18c-20 0-34 12-34 28 0 8 4 15 11 20l-5 14 16-8c4 1 8 2 12 2 20 0 34-12 34-28S70 18 50 18zM31 45h38M31 52h26M31 38h28"/></g></symbol>
+    <symbol id="kindness" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 56l15-15 14 2 7 5 7-5 14-2 15 15-19 19c-3 3-6 2-8 0-3 3-6 2-8 0-3 2-6 1-8-1-3 2-6 1-8-1L14 56zM43 43l-8 8c-3 4 2 7 6 5l9-5 17 15M36 67l7 7m0-14 9 15m-1-20 11 17"/></g></symbol>
+    <symbol id="self" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="50" cy="31" r="12"/><path d="M31 78c1-16 4-23 19-28 15 5 18 12 19 28M30 56l20 16 20-16M50 57c-6-8-14 0 0 10 14-10 6-18 0-10z"/></g></symbol>
+    <symbol id="home" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 48l35-29 35 29M24 43v36h52V43M50 50c-8-10-17 1 0 13 17-12 8-23 0-13z"/></g></symbol>
+    <symbol id="earth" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="34"/><path d="M50 76V47M50 56C32 56 27 46 27 35c13 0 23 6 23 21zm0-6c0-17 10-23 23-23 0 12-5 23-23 23zM36 78h28"/></g></symbol>
+  </svg>
+
+  <header class="topbar">
+    <nav class="wrap nav" aria-label="主要導覽" data-i18n-aria="navAria">
+      <a class="brand" href="#home"><span class="brand-star">✧</span><span><strong>THE FOUR-WAY TEST</strong><small>REFLECTION DECK</small></span></a>
+      <div class="nav-right">
+        <div class="nav-links"><a href="#story" data-i18n="navStory">設計理念</a><a href="#pillars" data-i18n="navPillars">四大考驗</a><a href="#actions" data-i18n="navActions">行動指引</a><a href="#draw" data-i18n="navDraw">今日抽卡</a></div>
+        <button class="lang" id="language" type="button" aria-label="Switch to English">中 / EN</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">A MOMENT OF REFLECTION</div>
+          <h1 data-i18n-html="heroTitle">當百年準則，<br>化作日常的溫柔指引<span>《扶輪四大考驗》<br>心靈覺察牌卡組</span></h1>
+          <p class="hero-en" data-i18n="heroEn">The Four-Way Test Reflection Deck</p>
+          <p class="hero-copy" data-i18n="heroCopy">我們所想、所說、所做的事，都從一次深呼吸與自我提問開始。</p>
+          <a class="button" href="#draw"><span data-i18n="heroCta">開啟今日指引</span><span aria-hidden="true">↗</span></a>
+        </div>
+        <!-- Decorative SVG card art can be replaced with images of the physical cards. -->
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-halo"></div><span class="spark one">✧</span><span class="spark two">✦</span>
+          <div class="hero-card back"><div class="hero-card-inner"><span class="mini-label">02 · FAIRNESS</span><svg><use href="#balance"></use></svg><span class="card-quote">Find your balance.</span></div></div>
+          <div class="hero-card front"><div class="hero-card-inner"><span class="mini-label">01 · TRUTH</span><svg><use href="#hourglass"></use></svg><span class="card-quote">Is it the truth?</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section story" id="story"><div class="wrap"><div class="section-head">
+      <div class="eyebrow">THE STORY BEHIND THE DECK</div>
+      <h2 data-i18n="storyTitle">不是標準答案，而是一面鏡子</h2>
+      <p data-i18n="storyText">四大考驗不是尋找標準答案的道德檢核表，而是一面映照內心的開放式鏡子。我們將百年準則化為 4 張核心理念主牌與 12 張日常行動指引卡，邀請你在決策與溝通之前，先安頓情緒、理解彼此，走向共好。</p>
+      <div class="story-mark">Pause. Reflect. Connect.</div>
+    </div></div></section>
+
+    <section class="section" id="pillars"><div class="wrap">
+      <div class="section-head"><div class="eyebrow">THE FOUR CORE PILLARS</div><h2 data-i18n="pillarsTitle">四個提問，一份更清明的心</h2><p data-i18n="pillarsIntro">從四大考驗出發，讓每一次選擇都更靠近真實與善意。</p></div>
+      <!-- Each SVG illustration below is a placeholder for a future physical card <img>. -->
+      <div class="pillars" id="pillar-list"></div>
+    </div></section>
+
+    <section class="section actions-section" id="actions"><div class="wrap">
+      <div class="section-head"><div class="eyebrow">THE DAILY ACTION CARDS</div><h2 data-i18n="actionsTitle">把溫柔，練習在每一天</h2><p data-i18n="actionsIntro">12 個小小行動，為生活中的每一刻留一點空間。</p></div>
+      <div class="filters" id="filters" role="group" aria-label="篩選行動卡" data-i18n-aria="filterAria"></div>
+      <!-- The action SVG illustrations are placeholders for future physical card <img> elements. -->
+      <div class="actions" id="action-list"></div>
+    </div></section>
+
+    <section class="section draw-section" id="draw"><div class="wrap draw-layout">
+      <div class="draw-copy"><div class="eyebrow">YOUR MOMENT OF GUIDANCE</div><h2 data-i18n-html="drawTitle">給今天的自己，<br>一份溫柔指引</h2><p data-i18n="drawText">慢慢吸一口氣，在心中留下一個小小的空間。當你準備好了，抽一張卡，帶著這份提醒走進今天。</p><button class="button" id="draw-button" type="button"><span id="draw-button-label">抽取今日指引卡</span><span aria-hidden="true">✧</span></button><p class="draw-hint" data-i18n="drawHint">每一張卡，都是一次重新出發的邀請。</p></div>
+      <div class="draw-stage">
+        <div class="flip-card" id="flip-card">
+          <div class="face card-back" id="card-back"><div class="face-inner"><span class="face-kicker">THE FOUR-WAY TEST</span><div class="ornament" aria-hidden="true">✧</div><span class="face-title">A MOMENT FOR YOU</span></div></div>
+          <div class="face card-result" id="card-result" aria-hidden="true"><div class="face-inner"><span class="face-kicker" id="result-category"></span><svg class="result-icon" aria-hidden="true"><use id="result-icon"></use></svg><h3 class="result-name" id="result-name"></h3><p class="result-translation" id="result-translation"></p><p class="result-reminder" id="result-reminder"></p></div></div>
+        </div>
+      </div>
+      <div id="draw-announcement" class="visually-hidden" role="status" aria-live="polite"></div>
+    </div></section>
+
+    <section class="section use-section" id="how"><div class="wrap">
+      <div class="section-head"><div class="eyebrow">MAKE IT A RITUAL</div><h2 data-i18n="howTitle">讓覺察，成為生活的儀式</h2><p data-i18n="howIntro">沒有固定的使用方式，只要找到適合你的節奏。</p></div>
+      <div class="uses">
+        <article class="use"><span class="use-num">01 /</span><h3 data-i18n="use1Title">晨間靜心</h3><p data-i18n="use1Text">在一天開始前抽一張卡，深呼吸，為自己設定溫柔而清晰的意念。</p></article>
+        <article class="use"><span class="use-num">02 /</span><h3 data-i18n="use2Title">決策校準</h3><p data-i18n="use2Text">面對選擇或重要對話時，以四個提問梳理思緒，看見更多可能。</p></article>
+        <article class="use"><span class="use-num">03 /</span><h3 data-i18n="use3Title">社團破冰</h3><p data-i18n="use3Text">與夥伴輪流抽卡、分享感受，讓一場真誠的對話自然展開。</p></article>
+      </div>
+    </div></section>
+  </main>
+  <footer><div class="wrap footer-inner"><div><div class="footer-brand">✧ &nbsp; THE FOUR-WAY TEST</div><small>REFLECTION DECK</small></div><div class="footer-meta"><p data-i18n="footerClub">扶輪社名稱 / Rotary Club of Macau</p><p data-i18n="footerDesign">設計團隊 / Designed by Rotaract Club of Macau2026</p></div></div></footer>
+  <style>.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+  <script>
+    const copy = {
+      zh: {
+        title:'扶輪四大考驗｜心靈覺察牌卡', navAria:'主要導覽', filterAria:'篩選行動卡', navStory:'設計理念', navPillars:'四大考驗', navActions:'行動指引', navDraw:'今日抽卡',
+        heroTitle:'當百年準則，<br>化作日常的溫柔指引<span>《扶輪四大考驗》<br>心靈覺察牌卡組</span>', heroEn:'The Four-Way Test Reflection Deck', heroCopy:'我們所想、所說、所做的事，都從一次深呼吸與自我提問開始。', heroCta:'開啟今日指引',
+        storyTitle:'不是標準答案，而是一面鏡子', storyText:'四大考驗不是尋找標準答案的道德檢核表，而是一面映照內心的開放式鏡子。我們將百年準則化為 4 張核心理念主牌與 12 張日常行動指引卡，邀請你在決策與溝通之前，先安頓情緒、理解彼此，走向共好。',
+        pillarsTitle:'四個提問，一份更清明的心', pillarsIntro:'從四大考驗出發，讓每一次選擇都更靠近真實與善意。', actionsTitle:'把溫柔，練習在每一天', actionsIntro:'12 個小小行動，為生活中的每一刻留一點空間。', all:'全部瀏覽',
+        drawTitle:'給今天的自己，<br>一份溫柔指引', drawText:'慢慢吸一口氣，在心中留下一個小小的空間。當你準備好了，抽一張卡，帶著這份提醒走進今天。', drawHint:'每一張卡，都是一次重新出發的邀請。', draw:'抽取今日指引卡', again:'再抽一張',
+        howTitle:'讓覺察，成為生活的儀式', howIntro:'沒有固定的使用方式，只要找到適合你的節奏。', use1Title:'晨間靜心', use1Text:'在一天開始前抽一張卡，深呼吸，為自己設定溫柔而清晰的意念。', use2Title:'決策校準', use2Text:'面對選擇或重要對話時，以四個提問梳理思緒，看見更多可能。', use3Title:'社團破冰', use3Text:'與夥伴輪流抽卡、分享感受，讓一場真誠的對話自然展開。',
+        footerClub:'扶輪社名稱 / Rotary Club of Macau', footerDesign:'設計團隊 / Designed by Rotaract Club of Macau2026'
+      },
+      en: {
+        title:'The Four-Way Test | Reflection Deck', navAria:'Main navigation', filterAria:'Filter action cards', navStory:'Our Story', navPillars:'Four Pillars', navActions:'Action Cards', navDraw:'Daily Draw',
+        heroTitle:'Turning a Century-Old Standard into <span>Gentle Daily Guidance</span>', heroEn:'The Four-Way Test Reflection Deck', heroCopy:'Everything we think, say, or do begins with a deep breath and a gentle question.', heroCta:'Find your guidance',
+        storyTitle:'Not an answer key, but a mirror', storyText:'The Four-Way Test is not a moral checklist for finding the right answer, but an open mirror that helps us look within. We have transformed this century-old standard into 4 core pillar cards and 12 daily action cards, inviting us to settle our emotions, understand one another, and find a shared good before we decide or speak.',
+        pillarsTitle:'Four questions, a clearer heart', pillarsIntro:'Let the Four-Way Test bring truth and kindness to each choice.', actionsTitle:'Practice a little kindness, every day', actionsIntro:'12 small actions to make room for what matters in every moment.', all:'View all',
+        drawTitle:'A little guidance<br>for your day', drawText:'Take a slow breath and make a little space within. When you are ready, draw a card and carry its gentle reminder into your day.', drawHint:'Every card is an invitation to begin again.', draw:"Draw Today's Guidance", again:'Draw Again',
+        howTitle:'Make reflection a daily ritual', howIntro:'There is no single way to use the deck. Find a rhythm that feels right for you.', use1Title:'Morning reflection', use1Text:'Draw a card at the start of your day, take a deep breath, and set a gentle, clear intention.', use2Title:'Decision check-in', use2Text:'Before a choice or important conversation, use the four questions to find clarity and see new possibilities.', use3Title:'Club icebreaker', use3Text:'Take turns drawing a card and sharing your reflections to open an honest conversation with others.',
+        footerClub:'Rotary Club / Rotary Club of Macau', footerDesign:'Design team / Designed by Rotaract Club of Macau2026'
+      }
+    };
+    const categories = [
+      {zh:'情緒降溫',en:'Cool Down Emotions'},
+      {zh:'尊重界線',en:'Respect Boundaries'},
+      {zh:'溫柔連結',en:'Gentle Connection'},
+      {zh:'守護共好',en:'Protect Common Good'}
+    ];
+    const pillars = [
+      {icon:'hourglass',label:'TRUTH',zh:'真實',questionZh:'這是真的嗎？',questionEn:'Is it the truth?',descZh:'讓情緒沉澱，看清真相',descEn:'Let emotions settle, see clearly.'},
+      {icon:'balance',label:'FAIRNESS',zh:'公平',questionZh:'這對所有相關的人都公平嗎？',questionEn:'Is it fair to all concerned?',descZh:'尋找內在平衡，化解衝突',descEn:'Find inner balance, dissolve conflict.'},
+      {icon:'rings',label:'FRIENDSHIP',zh:'友誼',questionZh:'這能促進善意與更好的友誼嗎？',questionEn:'Will it build goodwill and better friendships?',descZh:'共享一杯茶，開啟溫柔對話',descEn:'Share a cup, spark gentle dialogue.'},
+      {icon:'dove',label:'BENEFICIAL',zh:'利益共好',questionZh:'這對所有相關的人都有益嗎？',questionEn:'Will it be beneficial to all concerned?',descZh:'內在的平靜是和平的起點',descEn:'Inner calm is where peace begins.'}
+    ];
+    const cards = [
+      {category:0,icon:'breath',zh:'深呼吸 10 秒',en:'Take a 10-Second Deep Breath',tipZh:'給自己十秒鐘，慢慢呼吸。讓心安定下來，再決定下一步。',tipEn:'Give yourself ten seconds to breathe slowly. Let your heart settle before taking the next step.'},
+      {category:0,icon:'speak',zh:'溫柔說話',en:'Speak Gently',tipZh:'放慢語速，選擇溫柔的字句。你說的每一句話都可以留下善意。',tipEn:'Slow down and choose gentle words. Let kindness be part of what you say.'},
+      {category:0,icon:'facts',zh:'釐清事實',en:'Clarify the Facts',tipZh:'暫時放下猜測，溫柔地問一問：我真正知道的是什麼？',tipEn:'Set assumptions aside for a moment and gently ask: what do I really know?'},
+      {category:1,icon:'listen',zh:'用心傾聽',en:'Listen with Heart',tipZh:'先不急著回應，專心聽見對方的話，也聽見話語背後的感受。',tipEn:'Before responding, listen to the words and the feelings beneath them.'},
+      {category:1,icon:'shoes',zh:'換位思考',en:'Step into Their Shoes',tipZh:'試著從對方的位置看一看，理解不一定代表認同，卻能帶來靠近。',tipEn:'Try seeing from their perspective. Understanding need not mean agreement, but it can bring you closer.'},
+      {category:1,icon:'release',zh:'放下對抗',en:'Let Go of Confrontation',tipZh:'不必贏得每一次爭論。先鬆開對抗，為彼此留一條平靜的路。',tipEn:'You do not have to win every argument. Let go of resistance and make room for calm.'},
+      {category:2,icon:'tea',zh:'坐下喝杯茶',en:'Sit Down for a Cup of Tea',tipZh:'邀請自己或身邊的人歇一歇，一杯茶的時間，也可以是一份陪伴。',tipEn:'Invite yourself or someone else to pause. A cup of tea can be a small act of companionship.'},
+      {category:2,icon:'dialogue',zh:'溫柔對話',en:'Gentle Dialogue',tipZh:'帶著好奇而非指責開口，讓對話成為彼此靠近的橋。',tipEn:'Begin with curiosity rather than blame, and let conversation become a bridge.'},
+      {category:2,icon:'kindness',zh:'主動善意',en:'Initiate Kindness',tipZh:'一聲問候、一個微笑或一次幫忙，都能讓善意從你開始。',tipEn:'A greeting, a smile, or a helping hand can let kindness begin with you.'},
+      {category:3,icon:'self',zh:'溫柔對待自己',en:'Be Gentle with Yourself',tipZh:'你也值得被善待。允許自己休息，像對待朋友一樣對待自己。',tipEn:'You deserve kindness too. Give yourself permission to rest and treat yourself as a friend.'},
+      {category:3,icon:'home',zh:'守護街坊',en:'Care for Your Neighborhood',tipZh:'留意身邊的人與地方，一個小小關懷就能讓社區更溫暖。',tipEn:'Notice the people and places around you. A small act of care can warm your community.'},
+      {category:3,icon:'earth',zh:'對地球非暴力',en:'Non-Violence Toward Earth',tipZh:'今天選擇一個善待地球的小行動，讓溫柔也延伸到我們共同的家。',tipEn:'Choose one small act of care for the Earth today, extending kindness to our shared home.'}
+    ];
+    let language = 'zh';
+    let selectedCategory = 'all';
+    let selectedCard = null;
+    let flipTimer;
+    const byId = id => document.getElementById(id);
+    const icon = name => `<svg aria-hidden="true"><use href="#${name}"></use></svg>`;
+
+    function renderPillars() {
+      byId('pillar-list').innerHTML = pillars.map((p, index) => `<article class="pillar"><div class="pillar-inner"><span class="pillar-number">0${index + 1} · ${p.label}</span><div class="pillar-visual">${icon(p.icon)}</div><h3>${language === 'zh' ? p.zh : p.label}</h3><p class="question">${language === 'zh' ? p.questionZh : p.questionEn}</p><p class="desc">${language === 'zh' ? p.descZh : p.descEn}</p></div></article>`).join('');
+    }
+    function renderActions() {
+      byId('filters').innerHTML = [{id:'all',name:copy[language].all}, ...categories.map((category,index) => ({id:String(index),name:category[language]}))].map(item => `<button type="button" class="filter${selectedCategory === item.id ? ' active' : ''}" data-category="${item.id}" aria-pressed="${selectedCategory === item.id}">${item.name}</button>`).join('');
+      byId('action-list').innerHTML = cards.map(card => `<article class="action-card"${selectedCategory !== 'all' && selectedCategory !== String(card.category) ? ' hidden' : ''}><div class="action-art">${icon(card.icon)}</div><p class="category">${categories[card.category][language]}</p><h3>${card[language]}</h3><p class="translation">${card[language === 'zh' ? 'en' : 'zh']}</p></article>`).join('');
+    }
+    function renderResult() {
+      if (!selectedCard) return;
+      const card = selectedCard;
+      byId('result-category').textContent = categories[card.category][language];
+      byId('result-icon').setAttribute('href', '#' + card.icon);
+      byId('result-name').textContent = card[language];
+      byId('result-translation').textContent = card[language === 'zh' ? 'en' : 'zh'];
+      byId('result-reminder').textContent = card[language === 'zh' ? 'tipZh' : 'tipEn'];
+      byId('draw-announcement').textContent = `${categories[card.category][language]}: ${card[language]}. ${card[language === 'zh' ? 'tipZh' : 'tipEn']}`;
+    }
+    function renderLanguage() {
+      document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
+      document.title = copy[language].title;
+      document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = copy[language][element.dataset.i18n]; });
+      document.querySelectorAll('[data-i18n-html]').forEach(element => { element.innerHTML = copy[language][element.dataset.i18nHtml]; });
+      document.querySelectorAll('[data-i18n-aria]').forEach(element => { element.setAttribute('aria-label', copy[language][element.dataset.i18nAria]); });
+      byId('language').setAttribute('aria-label', language === 'zh' ? 'Switch to English' : '切換至繁體中文');
+      byId('draw-button-label').textContent = copy[language][selectedCard ? 'again' : 'draw'];
+      renderPillars();
+      renderActions();
+      renderResult();
+    }
+    byId('language').addEventListener('click', () => { language = language === 'zh' ? 'en' : 'zh'; renderLanguage(); });
+    byId('filters').addEventListener('click', event => {
+      const button = event.target.closest('button[data-category]');
+      if (!button) return;
+      selectedCategory = button.dataset.category;
+      renderActions();
+      byId('filters').querySelector(`[data-category="${selectedCategory}"]`).focus();
+    });
+    byId('draw-button').addEventListener('click', () => {
+      clearTimeout(flipTimer);
+      const flip = byId('flip-card');
+      const wasRevealed = flip.classList.contains('revealed');
+      flip.classList.remove('revealed');
+      byId('card-result').setAttribute('aria-hidden', 'true');
+      byId('card-back').removeAttribute('aria-hidden');
+      byId('draw-announcement').textContent = '';
+      byId('draw-button').disabled = true;
+      flipTimer = setTimeout(() => {
+        selectedCard = cards[Math.floor(Math.random() * cards.length)];
+        renderResult();
+        flip.classList.add('revealed');
+        byId('card-result').removeAttribute('aria-hidden');
+        byId('card-back').setAttribute('aria-hidden', 'true');
+        byId('draw-button-label').textContent = copy[language].again;
+        byId('draw-button').disabled = false;
+      }, wasRevealed && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 750 : 30);
+    });
+    renderLanguage();
+  </script>
+</body>
+</html>
